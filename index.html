@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>3D Birthday Memories Maker</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      overflow: hidden;
+      background: radial-gradient(circle at center, #1e1b4b 0%, #090a1a 100%);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: #ffffff;
+      touch-action: none;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+    }
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 14px 24px;
+      text-align: center;
+    }
+    .header { animation: floatDown 0.8s ease-out; }
+    .badge {
+      display: inline-block;
+      background: rgba(255, 215, 0, 0.16);
+      border: 1px solid rgba(255, 215, 0, 0.5);
+      color: #ffd700;
+      padding: 4px 14px;
+      border-radius: 50px;
+      font-size: 0.78rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    h1 {
+      font-size: clamp(1.6rem, 5vw, 3.1rem);
+      font-weight: 800;
+      background: linear-gradient(90deg, #ff6b6b, #ffd93d, #6bcb77, #4d96ff);
+      background-size: 300% 300%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: gradientShift 5s ease infinite;
+    }
+    .subtitle {
+      font-size: clamp(0.88rem, 2.5vw, 1.1rem);
+      color: #cbd5e1;
+      margin-top: 3px;
+    }
+
+    /* Recording Status Indicator */
+    #rec-badge {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: rgba(220, 38, 38, 0.9);
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 50px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-top: 8px;
+      box-shadow: 0 4px 15px rgba(220, 38, 38, 0.5);
+    }
+    #rec-badge.active { display: inline-flex; }
+    .rec-dot {
+      width: 10px;
+      height: 10px;
+      background: #fff;
+      border-radius: 50%;
+      animation: pulseDot 1s infinite;
+    }
+
+    .controls {
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      max-width: 100%;
+    }
+    .hint {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      background: rgba(15, 23, 42, 0.65);
+      padding: 4px 12px;
+      border-radius: 20px;
+      backdrop-filter: blur(6px);
+    }
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    button, .btn-pill {
+      background: linear-gradient(135deg, #ff4757, #ff6b81);
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(255, 71, 87, 0.35);
+      transition: transform 0.15s, background 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    button:active, .btn-pill:active { transform: scale(0.95); }
+    button.secondary, .btn-pill.secondary {
+      background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+    }
+    button.recording {
+      background: linear-gradient(135deg, #dc2626, #991b1b);
+      box-shadow: 0 0 20px rgba(239, 68, 68, 0.7);
+    }
+
+    /* Customize & Photo Manager Modal */
+    #photo-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      background: rgba(9, 10, 26, 0.88);
+      backdrop-filter: blur(10px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    #photo-modal.open { display: flex; }
+    .modal-card {
+      background: #13162f;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 20px;
+      width: 100%;
+      max-width: 520px;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-header h2 { font-size: 1.08rem; color: #fff; }
+    .close-btn {
+      background: rgba(255, 255, 255, 0.12);
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      box-shadow: none;
+    }
+    .form-section {
+      padding: 14px 18px;
+      background: rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .input-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .field-group {
+      flex: 1;
+      min-width: 140px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      text-align: left;
+    }
+    .field-group label {
+      font-size: 0.75rem;
+      color: #94a3b8;
+      font-weight: 600;
+    }
+    .field-group input {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      outline: none;
+      color-scheme: dark;
+    }
+    .form-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .modal-actions {
+      padding: 12px 18px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      background: rgba(0, 0, 0, 0.2);
+    }
+    .photo-grid {
+      padding: 12px 18px 16px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(85px, 1fr));
+      gap: 10px;
+      flex: 1;
+    }
+    .thumb-box {
+      position: relative;
+      aspect-ratio: 1;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      background: #1e2246;
+    }
+    .thumb-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .del-thumb {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      border-radius: 50%;
+      background: rgba(255, 71, 87, 0.92);
+      font-size: 0.72rem;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+    }
+    .empty-msg {
+      grid-column: 1 / -1;
+      text-align: center;
+      color: #94a3b8;
+      padding: 20px 10px;
+      font-size: 0.88rem;
+    }
+    #photo-input, #quick-upload-input { display: none; }
+
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @keyframes floatDown {
+      from { opacity: 0; transform: translateY(-16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="canvas-container"></div>
+
+  <div id="ui-layer">
+    <div class="header">
+      <div class="badge" id="date-badge">Turning 2 • Celebration ✨</div>
+      <h1 id="title-text">Happy Birthday, Chhote Bhai!</h1>
+      <p class="subtitle" id="sub-text">Dher Saara Pyaar Aur Khushiyan 🎉</p>
+      <div id="rec-badge"><span class="rec-dot"></span> REC <span id="rec-timer">00:00</span></div>
+    </div>
+
+    <div class="controls">
+      <div class="hint" id="photo-counter">👆 Name, Date aur Photos daalkar 3D Video banayein</div>
+      <div class="btn-group">
+        <button id="open-manager-btn">✏️ Name, Date & Photos</button>
+        <label for="quick-upload-input" class="btn-pill secondary">📷 Add Photos</label>
+        <input type="file" id="quick-upload-input" accept="image/*" multiple />
+        <button id="record-btn" class="secondary">⏺️ Record Video</button>
+        <button id="blow-btn" class="secondary">🕯️ Candles</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Customize Name, Date & Photo Manager Modal -->
+  <div id="photo-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>🎂 Birthday Details & Photos</h2>
+        <button id="close-modal-btn" class="close-btn">✕ Done</button>
+      </div>
+
+      <div class="form-section">
+        <div class="input-row">
+          <div class="field-group">
+            <label for="name-input">Birthday Person Name</label>
+            <input type="text" id="name-input" placeholder="Jaise: Aarav / Chhote Bhai" />
+          </div>
+          <div class="field-group">
+            <label for="date-input">Birthday / Birth Date</label>
+            <input type="date" id="date-input" />
+          </div>
+        </div>
+        <div class="form-actions">
+          <button id="apply-details-btn" style="flex:1; justify-content:center;">✨ Apply Name & Date</button>
+          <button id="share-link-btn" class="secondary">🔗 Copy Share Link</button>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <label for="photo-input" class="btn-pill">➕ Upload Photos (<span id="modal-count">0</span>)</label>
+        <input type="file" id="photo-input" accept="image/*" multiple />
+        <button id="clear-all-btn" class="secondary" style="margin-left:auto; color:#ff6b81;">🗑️ Clear</button>
+      </div>
+
+      <div class="photo-grid" id="photo-grid"></div>
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // --- READ URL PARAMS OR LOCALSTORAGE FOR NAME & DATE ---
+    const urlParams = new URLSearchParams(window.location.search);
+    let personName = urlParams.get('name') || localStorage.getItem('bday_name') || "Chhote Bhai";
+    let bdayDateStr = urlParams.get('date') || localStorage.getItem('bday_date') || "";
+    let calculatedAge = 2; // Default 2nd birthday
+
+    function computeAgeAndFormatDate(dateStr) {
+      if (!dateStr) {
+        return { age: 2, formattedDate: "Special Birthday Celebration ✨", ordinal: "2nd" };
+      }
+      const parts = dateStr.split('-');
+      const birthYear = parseInt(parts[0], 10);
+      const birthMonth = parseInt(parts[1], 10) - 1;
+      const birthDay = parseInt(parts[2], 10);
+
+      const dateObj = new Date(birthYear, birthMonth, birthDay);
+      const formattedDate = dateObj.toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+
+      const currentYear = new Date().getFullYear();
+      let age = currentYear - birthYear;
+      if (age < 1 || age > 100) age = 2; // If user entered current year's party date, default cake topper to 2 or celebratory icon
+
+      const getOrdinal = (n) => {
+        const s = ["th", "st", "nd", "rd"];
+        const v = n % 100;
+        return n + (s[(v - 20) % 10] || s[v] || s[0]);
+      };
+
+      return { age, formattedDate, ordinal: getOrdinal(age) };
+    }
+
+    // --- THREE.JS SCENE SETUP ---
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b0d24);
+    scene.fog = new THREE.FogExp2(0x0b0d24, 0.022);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 120);
+    camera.position.set(0, 4.8, 12.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.maxPolarAngle = Math.PI / 2 - 0.02;
+    controls.minDistance = 4.5;
+    controls.maxDistance = 24;
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.3);
+    dirLight.position.set(5, 10, 7);
+    scene.add(dirLight);
+
+    const rimLight = new THREE.PointLight(0x4d96ff, 2, 20);
+    rimLight.position.set(-5, 3, -4);
+    scene.add(rimLight);
+
+    // Cake Group
+    const cakeGroup = new THREE.Group();
+    scene.add(cakeGroup);
+
+    const stand = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.6, 2.8, 0.25, 48),
+      new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.3, roughness: 0.2 })
+    );
+    stand.position.y = -0.125;
+    cakeGroup.add(stand);
+
+    const tier1 = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.0, 2.0, 1.2, 48),
+      new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.4 })
+    );
+    tier1.position.y = 0.6;
+    cakeGroup.add(tier1);
+
+    const creamMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
+    const ring1 = new THREE.Mesh(new THREE.TorusGeometry(2.0, 0.12, 16, 48), creamMat);
+    ring1.rotation.x = Math.PI / 2;
+    ring1.position.y = 1.2;
+    cakeGroup.add(ring1);
+
+    const tier2 = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.35, 1.35, 1.0, 48),
+      new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35 })
+    );
+    tier2.position.y = 1.7;
+    cakeGroup.add(tier2);
+
+    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.1, 16, 48), creamMat);
+    ring2.rotation.x = Math.PI / 2;
+    ring2.position.y = 2.2;
+    cakeGroup.add(ring2);
+
+    const ballColors = [0xff4757, 0x2ed573, 0xffa502, 0xa55eea];
+    for (let i = 0; i < 16; i++) {
+      const angle = (i / 16) * Math.PI * 2;
+      const ball = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11, 16, 16),
+        new THREE.MeshStandardMaterial({ color: ballColors[i % ballColors.length] })
+      );
+      ball.position.set(Math.cos(angle) * 2.02, 0.12, Math.sin(angle) * 2.02);
+      cakeGroup.add(ball);
+    }
+
+    // Dynamic Candles & Age Topper Group
+    const cakeTopperGroup = new THREE.Group();
+    cakeGroup.add(cakeTopperGroup);
+    let flames = [];
+    let candleLights = [];
+    let candlesLit = true;
+
+    function rebuildCakeTopper(ageNum) {
+      while (cakeTopperGroup.children.length > 0) {
+        cakeTopperGroup.remove(cakeTopperGroup.children[0]);
+      }
+      flames = [];
+      candleLights = [];
+
+      // Number Topper Badge
+      const canvasNum = document.createElement('canvas');
+      canvasNum.width = 256;
+      canvasNum.height = 256;
+      const ctxN = canvasNum.getContext('2d');
+      ctxN.fillStyle = '#ff4757';
+      ctxN.font = 'bold 175px sans-serif';
+      ctxN.textAlign = 'center';
+      ctxN.textBaseline = 'middle';
+      ctxN.fillText(String(ageNum), 128, 135);
+
+      const badgeMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.95, 0.95),
+        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvasNum), transparent: true, side: THREE.DoubleSide })
+      );
+      badgeMesh.position.set(0, 2.75, 0);
+      cakeTopperGroup.add(badgeMesh);
+
+      // Place candles (up to 10 visually around topper so cake stays neat)
+      const visualCandles = Math.min(Math.max(ageNum, 1), 10);
+      const candleColors = [0xff4757, 0x1e90ff, 0x2ed573, 0xa55eea, 0xffa502];
+
+      for (let i = 0; i < visualCandles; i++) {
+        const cGroup = new THREE.Group();
+        if (visualCandles === 2) {
+          cGroup.position.set(i === 0 ? -0.45 : 0.45, 2.2, 0);
+        } else {
+          const angle = (i / visualCandles) * Math.PI * 2;
+          cGroup.position.set(Math.cos(angle) * 0.85, 2.2, Math.sin(angle) * 0.85);
+        }
+
+        const candle = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.065, 0.065, 0.7, 16),
+          new THREE.MeshStandardMaterial({ color: candleColors[i % candleColors.length] })
+        );
+        candle.position.y = 0.35;
+        cGroup.add(candle);
+
+        const flame = new THREE.Mesh(
+          new THREE.ConeGeometry(0.09, 0.25, 14),
+          new THREE.MeshBasicMaterial({ color: 0xffdd59 })
+        );
+        flame.position.y = 0.82;
+        flame.visible = candlesLit;
+        cGroup.add(flame);
+        flames.push(flame);
+
+        if (i < 3) { // Keep max 3 point lights for smooth mobile GPU performance
+          const pLight = new THREE.PointLight(0xffaa00, candlesLit ? 1.2 : 0, 5);
+          pLight.position.set(0, 0.95, 0);
+          cGroup.add(pLight);
+          candleLights.push(pLight);
+        }
+
+        cakeTopperGroup.add(cGroup);
+      }
+    }
+
+    function applyDetailsToUI() {
+      const info = computeAgeAndFormatDate(bdayDateStr);
+      calculatedAge = info.age;
+
+      document.getElementById('name-input').value = personName;
+      document.getElementById('date-input').value = bdayDateStr;
+
+      if (bdayDateStr) {
+        document.getElementById('date-badge').textContent = `${info.formattedDate} • Turning ${info.age} ✨`;
+        document.getElementById('title-text').textContent = `Happy ${info.ordinal} Birthday, ${personName}!`;
+        document.getElementById('sub-text').textContent = `${info.formattedDate} — Dher Saara Pyaar Aur Khushiyan 🎉`;
+      } else {
+        document.getElementById('date-badge').textContent = `Special Celebration ✨`;
+        document.getElementById('title-text').textContent = `Happy Birthday, ${personName}!`;
+        document.getElementById('sub-text').textContent = `Dher Saara Pyaar Aur Khushiyan 🎉`;
+      }
+
+      rebuildCakeTopper(calculatedAge);
+    }
+
+    applyDetailsToUI();
+
+    document.getElementById('apply-details-btn').addEventListener('click', () => {
+      const newName = document.getElementById('name-input').value.trim();
+      const newDate = document.getElementById('date-input').value;
+      if (newName) {
+        personName = newName;
+        localStorage.setItem('bday_name', personName);
+      }
+      bdayDateStr = newDate;
+      localStorage.setItem('bday_date', bdayDateStr);
+
+      applyDetailsToUI();
+      triggerConfetti();
+      document.getElementById('photo-modal').classList.remove('open');
+    });
+
+    document.getElementById('share-link-btn').addEventListener('click', async () => {
+      const currentName = document.getElementById('name-input').value.trim() || personName;
+      const currentDate = document.getElementById('date-input').value || bdayDateStr;
+      const url = new URL(window.location.href.split('?')[0]);
+      url.searchParams.set('name', currentName);
+      if (currentDate) url.searchParams.set('date', currentDate);
+
+      try {
+        await navigator.clipboard.writeText(url.toString());
+        const btn = document.getElementById('share-link-btn');
+        btn.textContent = '✅ Link Copied!';
+        setTimeout(() => { btn.textContent = '🔗 Copy Share Link'; }, 2000);
+      } catch {
+        alert('Share Link: ' + url.toString());
+      }
+    });
+
+    // --- INDEXEDDB AUTO-SAVE PHOTO STORAGE ---
+    const DB_NAME = 'Birthday3DAlbumDB_v3';
+    const STORE_NAME = 'photos';
+    let savedPhotos = [];
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          req.result.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function loadSavedPhotos() {
+      const db = await openDB();
+      return new Promise((resolve) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+      });
+    }
+
+    async function savePhotosToDB(dataUrls) {
+      const db = await openDB();
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      dataUrls.forEach(url => store.add({ dataUrl: url }));
+      return new Promise((resolve) => {
+        tx.oncomplete = async () => {
+          savedPhotos = await loadSavedPhotos();
+          resolve();
+        };
+      });
+    }
+
+    async function deletePhotoFromDB(id) {
+      const db = await openDB();
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).delete(id);
+      return new Promise((resolve) => {
+        tx.oncomplete = async () => {
+          savedPhotos = await loadSavedPhotos();
+          resolve();
+        };
+      });
+    }
+
+    async function clearAllPhotosDB() {
+      const db = await openDB();
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).clear();
+      return new Promise((resolve) => {
+        tx.oncomplete = () => {
+          savedPhotos = [];
+          resolve();
+        };
+      });
+    }
+
+    function fileToCompressedDataUrl(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 900;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+              else { w = Math.round((w * maxDim) / h); h = maxDim; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', 0.86));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // --- 3D PHOTO ORBIT SYSTEM ---
+    const photoOrbitGroup = new THREE.Group();
+    scene.add(photoOrbitGroup);
+    const photoFrames = [];
+
+    function createPlaceholderTexture(num) {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 600;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 512, 600);
+      grad.addColorStop(0, '#ff6b81');
+      grad.addColorStop(1, '#5352ed');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 600);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 42px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('📷 Photo #' + num, 256, 275);
+      ctx.font = '26px sans-serif';
+      ctx.fillText('Tap "Add Photos"', 256, 335);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createTextureFromDataUrl(dataUrl) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const tex = new THREE.Texture(img);
+          tex.colorSpace = THREE.SRGBColorSpace;
+          tex.needsUpdate = true;
+          resolve({ tex, aspect: img.width / img.height });
+        };
+        img.src = dataUrl;
+      });
+    }
+
+    async function rebuild3DScenePhotos() {
+      while (photoOrbitGroup.children.length > 0) {
+        photoOrbitGroup.remove(photoOrbitGroup.children[0]);
+      }
+      photoFrames.length = 0;
+
+      let items = [];
+      if (savedPhotos.length > 0) {
+        for (const p of savedPhotos) {
+          items.push(await createTextureFromDataUrl(p.dataUrl));
+        }
+        document.getElementById('photo-counter').textContent = `✨ ${savedPhotos.length} Photos Ready • Tap "Record Video" to Save`;
+      } else {
+        for (let i = 1; i <= 4; i++) {
+          items.push({ tex: createPlaceholderTexture(i), aspect: 0.85 });
+        }
+        document.getElementById('photo-counter').textContent = `👆 "Name, Date & Photos" dabayein aur apna 3D card banayein`;
+      }
+
+      const count = items.length;
+      const perRing = Math.min(count, 10);
+      const baseRadius = count <= 6 ? 4.7 : Math.min(4.7 + (perRing - 6) * 0.38, 7.2);
+
+      items.forEach(({ tex, aspect }, i) => {
+        const frameGroup = new THREE.Group();
+        const clampedAspect = Math.max(0.65, Math.min(1.45, aspect));
+        const photoH = 1.65;
+        const photoW = photoH * clampedAspect;
+
+        const borderMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(photoW + 0.22, photoH + 0.45, 0.08),
+          new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 })
+        );
+        frameGroup.add(borderMesh);
+
+        const photoGeo = new THREE.PlaneGeometry(photoW, photoH);
+        const photoMat = new THREE.MeshBasicMaterial({ map: tex });
+
+        const frontPhoto = new THREE.Mesh(photoGeo, photoMat);
+        frontPhoto.position.set(0, 0.1, 0.045);
+        frameGroup.add(frontPhoto);
+
+        const backPhoto = new THREE.Mesh(photoGeo, photoMat);
+        backPhoto.position.set(0, 0.1, -0.045);
+        backPhoto.rotation.y = Math.PI;
+        frameGroup.add(backPhoto);
+
+        const pin = new THREE.Mesh(
+          new THREE.SphereGeometry(0.08, 16, 16),
+          new THREE.MeshStandardMaterial({ color: 0xffd700, metalness: 0.7, roughness: 0.2 })
+        );
+        pin.position.set(0, (photoH + 0.45) / 2 - 0.1, 0.05);
+        frameGroup.add(pin);
+
+        const tierIndex = Math.floor(i / 10);
+        const indexInTier = i % 10;
+        const itemsInThisTier = Math.min(10, count - tierIndex * 10);
+        const angle = (indexInTier / itemsInThisTier) * Math.PI * 2 + tierIndex * 0.5;
+        const radius = baseRadius + tierIndex * 1.1;
+        const yPos = 1.65 + tierIndex * 2.1 + (i % 2 === 0 ? 0.22 : -0.22);
+
+        frameGroup.position.set(Math.cos(angle) * radius, yPos, Math.sin(angle) * radius);
+        frameGroup.lookAt(0, yPos, 0);
+        frameGroup.rotateY(Math.PI);
+
+        frameGroup.userData = { baseY: yPos, phase: i * 1.1 };
+        photoOrbitGroup.add(frameGroup);
+        photoFrames.push(frameGroup);
+      });
+    }
+
+    // --- UI & PHOTO MANAGER HANDLERS ---
+    const modal = document.getElementById('photo-modal');
+    const grid = document.getElementById('photo-grid');
+    const modalCount = document.getElementById('modal-count');
+
+    function renderModalGrid() {
+      modalCount.textContent = savedPhotos.length;
+      grid.innerHTML = '';
+      if (savedPhotos.length === 0) {
+        grid.innerHTML = '<div class="empty-msg">Abhi koi photo upload nahi hai.<br><b>"Upload Photos"</b> dabayein aur apni photos chunein!</div>';
+        return;
+      }
+      savedPhotos.forEach((item) => {
+        const box = document.createElement('div');
+        box.className = 'thumb-box';
+
+        const img = document.createElement('img');
+        img.src = item.dataUrl;
+        box.appendChild(img);
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'del-thumb';
+        delBtn.textContent = '✕';
+        delBtn.onclick = async () => {
+          await deletePhotoFromDB(item.id);
+          renderModalGrid();
+          await rebuild3DScenePhotos();
+        };
+        box.appendChild(delBtn);
+        grid.appendChild(box);
+      });
+    }
+
+    document.getElementById('open-manager-btn').addEventListener('click', () => {
+      renderModalGrid();
+      modal.classList.add('open');
+    });
+
+    document.getElementById('close-modal-btn').addEventListener('click', () => {
+      modal.classList.remove('open');
+    });
+
+    async function handleFilesUpload(fileList) {
+      const files = Array.from(fileList);
+      if (!files.length) return;
+      const compressedUrls = [];
+      for (const f of files) {
+        compressedUrls.push(await fileToCompressedDataUrl(f));
+      }
+      await savePhotosToDB(compressedUrls);
+      renderModalGrid();
+      await rebuild3DScenePhotos();
+      triggerConfetti();
+    }
+
+    document.getElementById('photo-input').addEventListener('change', async (e) => {
+      await handleFilesUpload(e.target.files);
+      e.target.value = '';
+    });
+
+    document.getElementById('quick-upload-input').addEventListener('change', async (e) => {
+      await handleFilesUpload(e.target.files);
+      e.target.value = '';
+    });
+
+    document.getElementById('clear-all-btn').addEventListener('click', async () => {
+      await clearAllPhotosDB();
+      renderModalGrid();
+      await rebuild3DScenePhotos();
+    });
+
+    // Floating Balloons
+    const balloons = [];
+    const balloonColors = [0xff4757, 0xffa502, 0x2ed573, 0x1e90ff, 0xa55eea, 0xff6b81];
+    for (let i = 0; i < 16; i++) {
+      const bGroup = new THREE.Group();
+      const bMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.42, 24, 24),
+        new THREE.MeshStandardMaterial({ color: balloonColors[i % balloonColors.length], roughness: 0.25 })
+      );
+      bMesh.scale.y = 1.25;
+      bGroup.add(bMesh);
+
+      const angle = Math.random() * Math.PI * 2;
+      const radius = 7.5 + Math.random() * 5;
+      bGroup.position.set(Math.cos(angle) * radius, (Math.random() - 0.2) * 7, Math.sin(angle) * radius);
+      bGroup.userData = { speed: 0.4 + Math.random() * 0.6, offset: Math.random() * 6, baseY: bGroup.position.y };
+      scene.add(bGroup);
+      balloons.push(bGroup);
+    }
+
+    // Confetti System
+    const confettiCount = 350;
+    const confettiGeo = new THREE.BufferGeometry();
+    const confettiPos = new Float32Array(confettiCount * 3);
+    const confettiCol = new Float32Array(confettiCount * 3);
+    const confettiVel = [];
+
+    for (let i = 0; i < confettiCount; i++) {
+      confettiPos[i * 3 + 1] = -100;
+      const c = new THREE.Color(balloonColors[i % balloonColors.length]);
+      confettiCol[i * 3] = c.r;
+      confettiCol[i * 3 + 1] = c.g;
+      confettiCol[i * 3 + 2] = c.b;
+      confettiVel.push({ x: 0, y: 0, z: 0 });
+    }
+    confettiGeo.setAttribute('position', new THREE.BufferAttribute(confettiPos, 3));
+    confettiGeo.setAttribute('color', new THREE.BufferAttribute(confettiCol, 3));
+    const confettiPoints = new THREE.Points(confettiGeo, new THREE.PointsMaterial({ size: 0.16, vertexColors: true }));
+    scene.add(confettiPoints);
+
+    let confettiActive = false;
+    function triggerConfetti() {
+      confettiActive = true;
+      const posAttr = confettiGeo.attributes.position;
+      for (let i = 0; i < confettiCount; i++) {
+        posAttr.setXYZ(i, 0, 2.8, 0);
+        const theta = Math.random() * Math.PI * 2;
+        const speed = 0.08 + Math.random() * 0.18;
+        confettiVel[i] = { x: Math.cos(theta) * speed, y: 0.12 + Math.random() * 0.22, z: Math.sin(theta) * speed };
+      }
+      posAttr.needsUpdate = true;
+    }
+
+    // --- BUILT-IN BIRTHDAY AUDIO + AUDIO STREAM FOR RECORDING ---
+    let audioCtx = null;
+    let audioDest = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        audioDest = audioCtx.createMediaStreamDestination();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playBirthdayTune() {
+      initAudio();
+      const notes = [
+        [261.63, 0.3], [261.63, 0.3], [293.66, 0.6], [261.63, 0.6], [349.23, 0.6], [329.63, 1.0],
+        [261.63, 0.3], [261.63, 0.3], [293.66, 0.6], [261.63, 0.6], [392.00, 0.6], [349.23, 1.0],
+        [261.63, 0.3], [261.63, 0.3], [523.25, 0.6], [440.00, 0.6], [349.23, 0.6], [329.63, 0.6], [293.66, 1.0],
+        [466.16, 0.3], [466.16, 0.3], [440.00, 0.6], [349.23, 0.6], [392.00, 0.6], [349.23, 1.2]
+      ];
+      let time = audioCtx.currentTime;
+      notes.forEach(([freq, dur]) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, time);
+        gain.gain.setValueAtTime(0.16, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        if (audioDest) gain.connect(audioDest);
+        osc.start(time);
+        osc.stop(time + dur);
+        time += dur * 0.85;
+      });
+    }
+
+    // Blow Candles
+    const blowBtn = document.getElementById('blow-btn');
+    blowBtn.addEventListener('click', () => {
+      if (candlesLit) {
+        candlesLit = false;
+        flames.forEach(f => f.visible = false);
+        candleLights.forEach(l => l.intensity = 0);
+        triggerConfetti();
+        playBirthdayTune();
+        blowBtn.textContent = '🔥 Relight';
+        document.getElementById('sub-text').textContent = `Yay!! Happy Birthday, ${personName}! 🥳🎂`;
+      } else {
+        candlesLit = true;
+        flames.forEach(f => f.visible = true);
+        candleLights.forEach(l => l.intensity = 1.2);
+        blowBtn.textContent = '🕯️ Candles';
+      }
+    });
+
+    // --- 3D VIDEO RECORDER WITH NAME, DATE & MUSIC ---
+    const recordBtn = document.getElementById('record-btn');
+    const recBadge = document.getElementById('rec-badge');
+    const recTimerEl = document.getElementById('rec-timer');
+
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let isRecording = false;
+    let recInterval = null;
+    let recSeconds = 0;
+
+    const compositeCanvas = document.createElement('canvas');
+    const compCtx = compositeCanvas.getContext('2d');
+
+    function drawCompositeFrame() {
+      if (!isRecording) return;
+      const w = renderer.domElement.width;
+      const h = renderer.domElement.height;
+      if (compositeCanvas.width !== w || compositeCanvas.height !== h) {
+        compositeCanvas.width = w;
+        compositeCanvas.height = h;
+      }
+
+      compCtx.drawImage(renderer.domElement, 0, 0, w, h);
+
+      const info = computeAgeAndFormatDate(bdayDateStr);
+      const titleStr = bdayDateStr
+        ? `Happy ${info.ordinal} Birthday, ${personName}! 🎂`
+        : `Happy Birthday, ${personName}! 🎂`;
+
+      const fontSize = Math.max(26, Math.round(w * 0.04));
+      compCtx.save();
+      compCtx.font = `800 ${fontSize}px sans-serif`;
+      compCtx.textAlign = 'center';
+      compCtx.fillStyle = '#ffd93d';
+      compCtx.shadowColor = 'rgba(0,0,0,0.85)';
+      compCtx.shadowBlur = 12;
+      compCtx.fillText(titleStr, w / 2, fontSize + 32);
+
+      if (bdayDateStr) {
+        const subFontSize = Math.max(16, Math.round(w * 0.024));
+        compCtx.font = `600 ${subFontSize}px sans-serif`;
+        compCtx.fillStyle = '#ffffff';
+        compCtx.fillText(info.formattedDate, w / 2, fontSize + subFontSize + 44);
+      }
+      compCtx.restore();
+    }
+
+    function startRecording() {
+      initAudio();
+      playBirthdayTune();
+      triggerConfetti();
+
+      const w = renderer.domElement.width;
+      const h = renderer.domElement.height;
+      compositeCanvas.width = w;
+      compositeCanvas.height = h;
+
+      const videoStream = compositeCanvas.captureStream(30);
+      const combinedTracks = [...videoStream.getVideoTracks()];
+      if (audioDest) {
+        combinedTracks.push(...audioDest.stream.getAudioTracks());
+      }
+      const combinedStream = new MediaStream(combinedTracks);
+
+      const mimeTypes = [
+        'video/mp4;codecs=avc1',
+        'video/mp4',
+        'video/webm;codecs=vp9,opus',
+        'video/webm'
+      ];
+      const selectedMime = mimeTypes.find(type => MediaRecorder.isTypeSupported(type)) || '';
+
+      recordedChunks = [];
+      mediaRecorder = selectedMime
+        ? new MediaRecorder(combinedStream, { mimeType: selectedMime, videoBitsPerSecond: 5000000 })
+        : new MediaRecorder(combinedStream);
+
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+      };
+
+      mediaRecorder.onstop = () => {
+        const isMp4 = (mediaRecorder.mimeType || '').includes('mp4');
+        const ext = isMp4 ? 'mp4' : 'webm';
+        const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'video/webm' });
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = url;
+        a.download = `${personName.replace(/\s+/g, '_')}_3D_Birthday.${ext}`;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 1000);
+      };
+
+      mediaRecorder.start(200);
+      isRecording = true;
+      recSeconds = 0;
+      recTimerEl.textContent = '00:00';
+      recBadge.classList.add('active');
+      recordBtn.classList.add('recording');
+      recordBtn.textContent = '⏹️ Stop & Save';
+
+      recInterval = setInterval(() => {
+        recSeconds++;
+        const mins = String(Math.floor(recSeconds / 60)).padStart(2, '0');
+        const secs = String(recSeconds % 60).padStart(2, '0');
+        recTimerEl.textContent = `${mins}:${secs}`;
+      }, 1000);
+    }
+
+    function stopRecording() {
+      if (!isRecording || !mediaRecorder) return;
+      isRecording = false;
+      clearInterval(recInterval);
+      mediaRecorder.stop();
+      recBadge.classList.remove('active');
+      recordBtn.classList.remove('recording');
+      recordBtn.textContent = '⏺️ Record Video';
+    }
+
+    recordBtn.addEventListener('click', () => {
+      if (!isRecording) startRecording();
+      else stopRecording();
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Initialize saved photos & start animation
+    savedPhotos = await loadSavedPhotos();
+    await rebuild3DScenePhotos();
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      cakeGroup.rotation.y = Math.sin(t * 0.3) * 0.25;
+
+      photoOrbitGroup.rotation.y += isRecording ? 0.008 : 0.003;
+      photoFrames.forEach(frame => {
+        frame.position.y = frame.userData.baseY + Math.sin(t * 1.5 + frame.userData.phase) * 0.16;
+      });
+
+      if (candlesLit) {
+        flames.forEach((f, i) => {
+          f.scale.set(1 + Math.sin(t * 15 + i) * 0.12, 1 + Math.cos(t * 18 + i) * 0.18, 1 + Math.sin(t * 15 + i) * 0.12);
+        });
+      }
+
+      balloons.forEach(b => {
+        b.position.y = b.userData.baseY + Math.sin(t * b.userData.speed + b.userData.offset) * 0.6;
+      });
+
+      if (confettiActive) {
+        const posAttr = confettiGeo.attributes.position;
+        for (let i = 0; i < confettiCount; i++) {
+          posAttr.setXYZ(
+            i,
+            posAttr.getX(i) + confettiVel[i].x,
+            posAttr.getY(i) + confettiVel[i].y,
+            posAttr.getZ(i) + confettiVel[i].z
+          );
+          confettiVel[i].y -= 0.004;
+        }
+        posAttr.needsUpdate = true;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+
+      if (isRecording) {
+        drawCompositeFrame();
+      }
+    }
+
+    animate();
+  </script>
+</body>
+</html>
