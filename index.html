@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>3D Birthday Memories Maker</title>
+  <title>3D Floating Islands Birthday Journey</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
       overflow: hidden;
-      background: radial-gradient(circle at center, #1e1b4b 0%, #090a1a 100%);
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
       color: #ffffff;
       touch-action: none;
+      background: #38bdf8;
     }
     #canvas-container {
       position: fixed;
@@ -27,126 +27,164 @@
       flex-direction: column;
       justify-content: space-between;
       align-items: center;
-      padding: 18px 14px 24px;
+      padding: 16px 14px 20px;
       text-align: center;
     }
-    .header { animation: floatDown 0.8s ease-out; }
-    .badge {
+    .top-bar {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .title-card {
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 10px 18px;
+      border-radius: 18px;
+      text-align: left;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+    }
+    .stage-pill {
       display: inline-block;
-      background: rgba(255, 215, 0, 0.16);
-      border: 1px solid rgba(255, 215, 0, 0.5);
-      color: #ffd700;
-      padding: 4px 14px;
+      background: linear-gradient(90deg, #f59e0b, #ef4444);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 10px;
       border-radius: 50px;
-      font-size: 0.78rem;
-      letter-spacing: 1.5px;
       text-transform: uppercase;
-      margin-bottom: 6px;
+      letter-spacing: 1px;
+      margin-bottom: 4px;
     }
     h1 {
-      font-size: clamp(1.6rem, 5vw, 3.1rem);
+      font-size: clamp(1.15rem, 3.5vw, 1.85rem);
       font-weight: 800;
-      background: linear-gradient(90deg, #ff6b6b, #ffd93d, #6bcb77, #4d96ff);
-      background-size: 300% 300%;
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      animation: gradientShift 5s ease infinite;
+      color: #ffffff;
+      line-height: 1.2;
     }
     .subtitle {
-      font-size: clamp(0.88rem, 2.5vw, 1.1rem);
-      color: #cbd5e1;
-      margin-top: 3px;
+      font-size: clamp(0.78rem, 2vw, 0.95rem);
+      color: #e2e8f0;
+      margin-top: 2px;
+    }
+    .top-actions {
+      pointer-events: auto;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
     }
 
-    /* Recording Status Indicator */
     #rec-badge {
       display: none;
       align-items: center;
-      gap: 8px;
-      background: rgba(220, 38, 38, 0.9);
+      gap: 6px;
+      background: #dc2626;
       color: #fff;
-      padding: 6px 14px;
+      padding: 6px 12px;
       border-radius: 50px;
-      font-size: 0.85rem;
+      font-size: 0.8rem;
       font-weight: 700;
-      margin-top: 8px;
-      box-shadow: 0 4px 15px rgba(220, 38, 38, 0.5);
     }
     #rec-badge.active { display: inline-flex; }
     .rec-dot {
-      width: 10px;
-      height: 10px;
+      width: 9px;
+      height: 9px;
       background: #fff;
       border-radius: 50%;
       animation: pulseDot 1s infinite;
     }
 
-    .controls {
+    /* Island Navigation & Bottom Controls */
+    .bottom-dock {
       pointer-events: auto;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 8px;
+      width: 100%;
+      max-width: 780px;
+    }
+    .island-nav {
+      display: flex;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(10px);
+      padding: 6px;
+      border-radius: 50px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      overflow-x: auto;
       max-width: 100%;
     }
-    .hint {
-      font-size: 0.8rem;
-      color: #94a3b8;
-      background: rgba(15, 23, 42, 0.65);
-      padding: 4px 12px;
-      border-radius: 20px;
-      backdrop-filter: blur(6px);
+    .nav-step {
+      background: transparent;
+      color: #cbd5e1;
+      border: none;
+      padding: 7px 14px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      border-radius: 50px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: none;
+      transition: all 0.2s;
     }
-    .btn-group {
+    .nav-step.active {
+      background: linear-gradient(135deg, #f59e0b, #ef4444);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.45);
+    }
+
+    .action-row {
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
       justify-content: center;
     }
-    button, .btn-pill {
-      background: linear-gradient(135deg, #ff4757, #ff6b81);
-      color: white;
-      border: none;
-      padding: 10px 15px;
-      font-size: 0.86rem;
+    button.pill-btn, .pill-label {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 9px 15px;
+      font-size: 0.84rem;
       font-weight: 700;
       border-radius: 50px;
       cursor: pointer;
-      box-shadow: 0 6px 20px rgba(255, 71, 87, 0.35);
-      transition: transform 0.15s, background 0.2s;
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      transition: transform 0.15s;
     }
-    button:active, .btn-pill:active { transform: scale(0.95); }
-    button.secondary, .btn-pill.secondary {
-      background: rgba(255, 255, 255, 0.14);
-      backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+    button.pill-btn:active, .pill-label:active { transform: scale(0.95); }
+    button.primary-pill {
+      background: linear-gradient(135deg, #ff4757, #ff6b81);
+      border: none;
     }
     button.recording {
-      background: linear-gradient(135deg, #dc2626, #991b1b);
-      box-shadow: 0 0 20px rgba(239, 68, 68, 0.7);
+      background: #dc2626;
+      border-color: #fca5a5;
     }
 
-    /* Customize & Photo Manager Modal */
-    #photo-modal {
+    /* Customize Modal */
+    #custom-modal {
       position: fixed;
       inset: 0;
       z-index: 10;
-      background: rgba(9, 10, 26, 0.88);
+      background: rgba(9, 10, 26, 0.85);
       backdrop-filter: blur(10px);
       display: none;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
       padding: 14px;
     }
-    #photo-modal.open { display: flex; }
+    #custom-modal.open { display: flex; }
     .modal-card {
       background: #13162f;
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.18);
       border-radius: 20px;
       width: 100%;
       max-width: 520px;
@@ -154,7 +192,6 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
     }
     .modal-header {
       padding: 14px 18px;
@@ -163,57 +200,35 @@
       justify-content: space-between;
       align-items: center;
     }
-    .modal-header h2 { font-size: 1.08rem; color: #fff; }
-    .close-btn {
-      background: rgba(255, 255, 255, 0.12);
-      padding: 6px 12px;
-      font-size: 0.85rem;
-      box-shadow: none;
-    }
-    .form-section {
+    .modal-header h2 { font-size: 1.05rem; }
+    .form-grid {
       padding: 14px 18px;
-      background: rgba(255, 255, 255, 0.04);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      display: flex;
-      flex-direction: column;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       gap: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
-    .input-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .field-group {
-      flex: 1;
-      min-width: 140px;
+    .field {
       display: flex;
       flex-direction: column;
       gap: 4px;
       text-align: left;
     }
-    .field-group label {
-      font-size: 0.75rem;
-      color: #94a3b8;
-      font-weight: 600;
-    }
-    .field-group input {
-      width: 100%;
+    .field.full { grid-column: 1 / -1; }
+    .field label { font-size: 0.75rem; color: #94a3b8; font-weight: 600; }
+    .field input {
       background: rgba(15, 23, 42, 0.9);
-      border: 1px solid rgba(255, 255, 255, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.24);
       color: #fff;
-      padding: 9px 12px;
+      padding: 8px 11px;
       border-radius: 10px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       outline: none;
       color-scheme: dark;
     }
-    .form-actions {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .modal-actions {
-      padding: 12px 18px;
+    .modal-tools {
+      padding: 10px 18px;
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
@@ -224,58 +239,33 @@
       padding: 12px 18px 16px;
       overflow-y: auto;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(85px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
       gap: 10px;
       flex: 1;
     }
     .thumb-box {
       position: relative;
       aspect-ratio: 1;
-      border-radius: 12px;
+      border-radius: 10px;
       overflow: hidden;
       border: 2px solid rgba(255, 255, 255, 0.2);
-      background: #1e2246;
     }
-    .thumb-box img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
+    .thumb-box img { width: 100%; height: 100%; object-fit: cover; }
     .del-thumb {
       position: absolute;
-      top: 4px;
-      right: 4px;
-      width: 22px;
-      height: 22px;
-      padding: 0;
+      top: 3px;
+      right: 3px;
+      width: 20px;
+      height: 20px;
       border-radius: 50%;
-      background: rgba(255, 71, 87, 0.92);
-      font-size: 0.72rem;
-      justify-content: center;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+      border: none;
+      background: #ef4444;
+      color: #fff;
+      font-size: 0.7rem;
+      cursor: pointer;
     }
-    .empty-msg {
-      grid-column: 1 / -1;
-      text-align: center;
-      color: #94a3b8;
-      padding: 20px 10px;
-      font-size: 0.88rem;
-    }
-    #photo-input, #quick-upload-input { display: none; }
-
-    @keyframes gradientShift {
-      0% { background-position: 0% 50%; }
-      50% { background-position: 100% 50%; }
-      100% { background-position: 0% 50%; }
-    }
-    @keyframes floatDown {
-      from { opacity: 0; transform: translateY(-16px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    @keyframes pulseDot {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.25; }
-    }
+    #photo-input, #quick-upload { display: none; }
+    @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
   </style>
 </head>
 <body>
@@ -283,56 +273,64 @@
   <div id="canvas-container"></div>
 
   <div id="ui-layer">
-    <div class="header">
-      <div class="badge" id="date-badge">Turning 2 • Celebration ✨</div>
-      <h1 id="title-text">Happy Birthday, Chhote Bhai!</h1>
-      <p class="subtitle" id="sub-text">Dher Saara Pyaar Aur Khushiyan 🎉</p>
-      <div id="rec-badge"><span class="rec-dot"></span> REC <span id="rec-timer">00:00</span></div>
+    <div class="top-bar">
+      <div class="title-card">
+        <div class="stage-pill" id="stage-badge">Island 1 • Welcome Gate ✨</div>
+        <h1 id="main-title">Happy 2nd Birthday, Chhote Bhai!</h1>
+        <p class="subtitle" id="sub-title">Scroll ya Island buttons dabakar 3D world dekhein 🌊</p>
+      </div>
+      <div class="top-actions">
+        <div id="rec-badge"><span class="rec-dot"></span> REC <span id="rec-timer">00:00</span></div>
+        <button id="open-modal-btn" class="pill-btn primary-pill">✏️ Edit Details & Photos</button>
+      </div>
     </div>
 
-    <div class="controls">
-      <div class="hint" id="photo-counter">👆 Name, Date aur Photos daalkar 3D Video banayein</div>
-      <div class="btn-group">
-        <button id="open-manager-btn">✏️ Name, Date & Photos</button>
-        <label for="quick-upload-input" class="btn-pill secondary">📷 Add Photos</label>
-        <input type="file" id="quick-upload-input" accept="image/*" multiple />
-        <button id="record-btn" class="secondary">⏺️ Record Video</button>
-        <button id="blow-btn" class="secondary">🕯️ Candles</button>
+    <div class="bottom-dock">
+      <div class="island-nav">
+        <button class="nav-step active" data-step="0">🏛️ 1. Welcome</button>
+        <button class="nav-step" data-step="1">🖼️ 2. Photos</button>
+        <button class="nav-step" data-step="2">🎂 3. Cake</button>
+        <button class="nav-step" data-step="3">🌙 4. Night Party</button>
+      </div>
+      <div class="action-row">
+        <label for="quick-upload" class="pill-label">📷 Add Photos</label>
+        <input type="file" id="quick-upload" accept="image/*" multiple />
+        <button id="blow-btn" class="pill-btn">🕯️ Blow Candles</button>
+        <button id="record-btn" class="pill-btn">⏺️ Record Video</button>
+        <button id="share-btn" class="pill-btn">🔗 Share Link</button>
       </div>
     </div>
   </div>
 
-  <!-- Customize Name, Date & Photo Manager Modal -->
-  <div id="photo-modal">
+  <!-- Customize Modal -->
+  <div id="custom-modal">
     <div class="modal-card">
       <div class="modal-header">
-        <h2>🎂 Birthday Details & Photos</h2>
-        <button id="close-modal-btn" class="close-btn">✕ Done</button>
+        <h2>✨ Customize 3D Birthday World</h2>
+        <button id="close-modal-btn" class="pill-btn" style="padding:5px 12px;">✕ Done</button>
       </div>
-
-      <div class="form-section">
-        <div class="input-row">
-          <div class="field-group">
-            <label for="name-input">Birthday Person Name</label>
-            <input type="text" id="name-input" placeholder="Jaise: Aarav / Chhote Bhai" />
-          </div>
-          <div class="field-group">
-            <label for="date-input">Birthday / Birth Date</label>
-            <input type="date" id="date-input" />
-          </div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Birthday Boy / Girl Name</label>
+          <input type="text" id="in-name" placeholder="Jaise: Aarav" />
         </div>
-        <div class="form-actions">
-          <button id="apply-details-btn" style="flex:1; justify-content:center;">✨ Apply Name & Date</button>
-          <button id="share-link-btn" class="secondary">🔗 Copy Share Link</button>
+        <div class="field">
+          <label>Birth / Birthday Date</label>
+          <input type="date" id="in-date" />
+        </div>
+        <div class="field full">
+          <label>Party Venue & Time (Island 4 Board par dikhega)</label>
+          <input type="text" id="in-venue" placeholder="Jaise: Evening 7:00 PM • Grand Celebration Hall" />
+        </div>
+        <div class="field full">
+          <button id="save-details-btn" class="pill-btn primary-pill" style="justify-content:center;">💾 Save & Update 3D Islands</button>
         </div>
       </div>
-
-      <div class="modal-actions">
-        <label for="photo-input" class="btn-pill">➕ Upload Photos (<span id="modal-count">0</span>)</label>
+      <div class="modal-tools">
+        <label for="photo-input" class="pill-label">➕ Upload Photos (<span id="photo-count">0</span>)</label>
         <input type="file" id="photo-input" accept="image/*" multiple />
-        <button id="clear-all-btn" class="secondary" style="margin-left:auto; color:#ff6b81;">🗑️ Clear</button>
+        <button id="clear-photos-btn" class="pill-btn" style="margin-left:auto; color:#fca5a5;">🗑️ Clear All</button>
       </div>
-
       <div class="photo-grid" id="photo-grid"></div>
     </div>
   </div>
@@ -348,755 +346,801 @@
 
   <script type="module">
     import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-    // --- READ URL PARAMS OR LOCALSTORAGE FOR NAME & DATE ---
-    const urlParams = new URLSearchParams(window.location.search);
-    let personName = urlParams.get('name') || localStorage.getItem('bday_name') || "Chhote Bhai";
-    let bdayDateStr = urlParams.get('date') || localStorage.getItem('bday_date') || "";
-    let calculatedAge = 2; // Default 2nd birthday
+    // --- STATE & URL PARAMS ---
+    const params = new URLSearchParams(window.location.search);
+    let state = {
+      name: params.get('name') || localStorage.getItem('3d_bday_name') || 'Chhote Bhai',
+      date: params.get('date') || localStorage.getItem('3d_bday_date') || '',
+      venue: params.get('venue') || localStorage.getItem('3d_bday_venue') || '7:00 PM • Family Celebration'
+    };
 
-    function computeAgeAndFormatDate(dateStr) {
-      if (!dateStr) {
-        return { age: 2, formattedDate: "Special Birthday Celebration ✨", ordinal: "2nd" };
-      }
-      const parts = dateStr.split('-');
-      const birthYear = parseInt(parts[0], 10);
-      const birthMonth = parseInt(parts[1], 10) - 1;
-      const birthDay = parseInt(parts[2], 10);
-
-      const dateObj = new Date(birthYear, birthMonth, birthDay);
-      const formattedDate = dateObj.toLocaleDateString('en-IN', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric'
-      });
-
-      const currentYear = new Date().getFullYear();
-      let age = currentYear - birthYear;
-      if (age < 1 || age > 100) age = 2; // If user entered current year's party date, default cake topper to 2 or celebratory icon
-
-      const getOrdinal = (n) => {
-        const s = ["th", "st", "nd", "rd"];
-        const v = n % 100;
-        return n + (s[(v - 20) % 10] || s[v] || s[0]);
-      };
-
-      return { age, formattedDate, ordinal: getOrdinal(age) };
+    function getAgeInfo(dateStr) {
+      if (!dateStr) return { age: 2, ordinal: '2nd', formatted: '2nd Birthday Celebration' };
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const formatted = dt.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+      let age = new Date().getFullYear() - y;
+      if (age < 1 || age > 100) age = 2;
+      const s = ['th', 'st', 'nd', 'rd'], v = age % 100;
+      const ordinal = age + (s[(v - 20) % 10] || s[v] || s[0]);
+      return { age, ordinal, formatted };
     }
 
-    // --- THREE.JS SCENE SETUP ---
+    // --- THREE.JS SCENE, SKY & MIRROR OCEAN ---
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0b0d24);
-    scene.fog = new THREE.FogExp2(0x0b0d24, 0.022);
 
-    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 120);
-    camera.position.set(0, 4.8, 12.5);
+    // Dynamic Sky Canvas Texture (transitions smoothly from Day Blue to Starry Night on Island 4)
+    const skyCanvas = document.createElement('canvas');
+    skyCanvas.width = 512;
+    skyCanvas.height = 512;
+    const skyCtx = skyCanvas.getContext('2d');
+    const skyTexture = new THREE.CanvasTexture(skyCanvas);
+    skyTexture.colorSpace = THREE.SRGBColorSpace;
+    scene.background = skyTexture;
 
+    const fog = new THREE.FogExp2(0x7dd3fc, 0.0085);
+    scene.fog = fog;
+
+    function updateSkyGradient(nightFactor) {
+      // nightFactor: 0 = bright day sky, 1 = starry night sky
+      const lerpColor = (c1, c2, t) => {
+        const r = Math.round(c1[0] + (c2[0] - c1[0]) * t);
+        const g = Math.round(c1[1] + (c2[1] - c1[1]) * t);
+        const b = Math.round(c1[2] + (c2[2] - c1[2]) * t);
+        return `rgb(${r},${g},${b})`;
+      };
+      const topDay = [14, 165, 233], topNight = [9, 13, 38];
+      const midDay = [125, 211, 252], midNight = [23, 37, 84];
+      const botDay = [224, 242, 254], botNight = [30, 27, 75];
+
+      const grad = skyCtx.createLinearGradient(0, 0, 0, 512);
+      grad.addColorStop(0, lerpColor(topDay, topNight, nightFactor));
+      grad.addColorStop(0.55, lerpColor(midDay, midNight, nightFactor));
+      grad.addColorStop(1, lerpColor(botDay, botNight, nightFactor));
+      skyCtx.fillStyle = grad;
+      skyCtx.fillRect(0, 0, 512, 512);
+
+      // Soft clouds in day, twinkling stars at night
+      if (nightFactor < 0.7) {
+        skyCtx.fillStyle = `rgba(255, 255, 255, ${0.45 * (1 - nightFactor)})`;
+        [[90, 140, 60], [220, 110, 75], [390, 155, 65], [150, 210, 50], [340, 220, 55]].forEach(([x, y, r]) => {
+          skyCtx.beginPath();
+          skyCtx.arc(x, y, r, 0, Math.PI * 2);
+          skyCtx.arc(x + r * 0.6, y + 6, r * 0.75, 0, Math.PI * 2);
+          skyCtx.fill();
+        });
+      }
+      if (nightFactor > 0.2) {
+        skyCtx.fillStyle = `rgba(255, 255, 255, ${nightFactor * 0.9})`;
+        for (let i = 0; i < 45; i++) {
+          const sx = (i * 97) % 512;
+          const sy = (i * 53) % 300;
+          skyCtx.fillRect(sx, sy, 2.5, 2.5);
+        }
+      }
+      skyTexture.needsUpdate = true;
+      fog.color.setRGB(
+        (186 + (23 - 186) * nightFactor) / 255,
+        (230 + (37 - 230) * nightFactor) / 255,
+        (253 + (84 - 253) * nightFactor) / 255
+      );
+    }
+    updateSkyGradient(0);
+
+    const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 250);
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     container.appendChild(renderer.domElement);
 
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.05;
-    controls.maxPolarAngle = Math.PI / 2 - 0.02;
-    controls.minDistance = 4.5;
-    controls.maxDistance = 24;
+    // Lights
+    const ambientLight = new THREE.AmbientLight(0xffffff, 1.05);
+    scene.add(ambientLight);
+    const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.4);
+    sunLight.position.set(15, 30, 20);
+    scene.add(sunLight);
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.9));
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.3);
-    dirLight.position.set(5, 10, 7);
-    scene.add(dirLight);
+    // Reflective Ocean Surface (Like the video!)
+    const waterGeo = new THREE.PlaneGeometry(400, 400, 48, 48);
+    const waterMat = new THREE.MeshStandardMaterial({
+      color: 0x0284c7,
+      roughness: 0.12,
+      metalness: 0.65,
+      transparent: true,
+      opacity: 0.88
+    });
+    const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+    waterMesh.rotation.x = -Math.PI / 2;
+    waterMesh.position.y = -0.35;
+    scene.add(waterMesh);
 
-    const rimLight = new THREE.PointLight(0x4d96ff, 2, 20);
-    rimLight.position.set(-5, 3, -4);
-    scene.add(rimLight);
+    // Helper: Create Floating Island Base (Sand/Gold platform + Green/Grass Top + Floating Rock Bottom)
+    function createFloatingIsland(x, z, radius = 5.5, theme = 'day') {
+      const group = new THREE.Group();
+      group.position.set(x, 0, z);
 
-    // Cake Group
-    const cakeGroup = new THREE.Group();
-    scene.add(cakeGroup);
-
-    const stand = new THREE.Mesh(
-      new THREE.CylinderGeometry(2.6, 2.8, 0.25, 48),
-      new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.3, roughness: 0.2 })
-    );
-    stand.position.y = -0.125;
-    cakeGroup.add(stand);
-
-    const tier1 = new THREE.Mesh(
-      new THREE.CylinderGeometry(2.0, 2.0, 1.2, 48),
-      new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.4 })
-    );
-    tier1.position.y = 0.6;
-    cakeGroup.add(tier1);
-
-    const creamMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
-    const ring1 = new THREE.Mesh(new THREE.TorusGeometry(2.0, 0.12, 16, 48), creamMat);
-    ring1.rotation.x = Math.PI / 2;
-    ring1.position.y = 1.2;
-    cakeGroup.add(ring1);
-
-    const tier2 = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.35, 1.35, 1.0, 48),
-      new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35 })
-    );
-    tier2.position.y = 1.7;
-    cakeGroup.add(tier2);
-
-    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.1, 16, 48), creamMat);
-    ring2.rotation.x = Math.PI / 2;
-    ring2.position.y = 2.2;
-    cakeGroup.add(ring2);
-
-    const ballColors = [0xff4757, 0x2ed573, 0xffa502, 0xa55eea];
-    for (let i = 0; i < 16; i++) {
-      const angle = (i / 16) * Math.PI * 2;
-      const ball = new THREE.Mesh(
-        new THREE.SphereGeometry(0.11, 16, 16),
-        new THREE.MeshStandardMaterial({ color: ballColors[i % ballColors.length] })
+      // Rocky underside cone
+      const rock = new THREE.Mesh(
+        new THREE.ConeGeometry(radius * 0.92, radius * 0.85, 24),
+        new THREE.MeshStandardMaterial({ color: theme === 'night' ? 0x334155 : 0xd6d3d1, roughness: 0.8 })
       );
-      ball.position.set(Math.cos(angle) * 2.02, 0.12, Math.sin(angle) * 2.02);
-      cakeGroup.add(ball);
+      rock.position.y = -radius * 0.45;
+      rock.rotation.x = Math.PI;
+      group.add(rock);
+
+      // Golden/Sand Rim
+      const rim = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius, radius * 0.95, 0.45, 36),
+        new THREE.MeshStandardMaterial({ color: theme === 'night' ? 0x1e293b : 0xfef3c7, roughness: 0.35, metalness: 0.2 })
+      );
+      rim.position.y = 0.05;
+      group.add(rim);
+
+      // Top Lawn / Stage Carpet
+      const top = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius * 0.92, radius * 0.92, 0.12, 36),
+        new THREE.MeshStandardMaterial({
+          color: theme === 'night' ? 0x312e81 : 0x86efac,
+          roughness: 0.5
+        })
+      );
+      top.position.y = 0.3;
+      group.add(top);
+
+      // Decorative Lotus Pads around island in the water
+      for (let i = 0; i < 4; i++) {
+        const ang = (i / 4) * Math.PI * 2 + 0.6;
+        const dist = radius + 1.8 + (i % 2) * 0.9;
+        const pad = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.65, 0.65, 0.08, 20),
+          new THREE.MeshStandardMaterial({ color: 0x22c55e })
+        );
+        pad.position.set(Math.cos(ang) * dist, -0.28, Math.sin(ang) * dist);
+        const flower = new THREE.Mesh(
+          new THREE.ConeGeometry(0.28, 0.3, 8),
+          new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0xf472b6 : 0xfacc15 })
+        );
+        flower.position.y = 0.15;
+        pad.add(flower);
+        group.add(pad);
+      }
+
+      scene.add(group);
+      return group;
     }
 
-    // Dynamic Candles & Age Topper Group
+    // Helper: Create Wooden/Gold Signboard Texture
+    function createSignBoardMesh(title, line1, line2, bgHex = '#fffbeb', accentHex = '#d97706') {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 340;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = bgHex;
+      ctx.fillRect(0, 0, 512, 340);
+      ctx.strokeStyle = accentHex;
+      ctx.lineWidth = 18;
+      ctx.strokeRect(12, 12, 488, 316);
+
+      ctx.fillStyle = accentHex;
+      ctx.font = 'bold 34px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(title, 256, 85);
+
+      ctx.fillStyle = '#1e293b';
+      ctx.font = 'bold 42px sans-serif';
+      ctx.fillText(line1, 256, 175);
+
+      ctx.fillStyle = '#475569';
+      ctx.font = '600 28px sans-serif';
+      ctx.fillText(line2, 256, 245);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+
+      const boardGroup = new THREE.Group();
+      const post1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.4), new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.6 }));
+      post1.position.set(-1.1, 1.2, 0);
+      const post2 = post1.clone();
+      post2.position.set(1.1, 1.2, 0);
+      boardGroup.add(post1, post2);
+
+      const board = new THREE.Mesh(
+        new THREE.BoxGeometry(2.7, 1.8, 0.14),
+        new THREE.MeshStandardMaterial({ map: tex })
+      );
+      board.position.set(0, 2.0, 0);
+      boardGroup.add(board);
+
+      return { boardGroup, canvas, ctx, tex };
+    }
+
+    // =========================================================================
+    // ISLAND 1 (0, 0): ROYAL ARCHWAY GATE & WELCOME BOARD (Like 0:00 in video!)
+    // =========================================================================
+    const island1 = createFloatingIsland(0, 0, 5.2, 'day');
+
+    const archGroup = new THREE.Group();
+    archGroup.position.set(-0.6, 0.35, -0.5);
+    const pillarMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.7, roughness: 0.2 });
+
+    [-1.7, 1.7].forEach(px => {
+      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 4.2, 24), pillarMat);
+      pillar.position.set(px, 2.1, 0);
+      archGroup.add(pillar);
+
+      // Gold flower garlands wrapped around pillars
+      for (let g = 0; g < 6; g++) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.09, 10, 24), goldMat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.set(px, 0.6 + g * 0.65, 0);
+        archGroup.add(ring);
+      }
+    });
+
+    // Top Royal Dome & Arch
+    const archTop = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.32, 16, 36, Math.PI), pillarMat);
+    archTop.position.set(0, 4.1, 0);
+    archGroup.add(archTop);
+
+    const crownDome = new THREE.Mesh(new THREE.SphereGeometry(0.95, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), goldMat);
+    crownDome.position.set(0, 5.6, 0);
+    archGroup.add(crownDome);
+    island1.add(archGroup);
+
+    const welcomeSign = createSignBoardMesh('✨ CELEBRATING ✨', state.name, '2nd Birthday', '#fffbeb', '#d97706');
+    welcomeSign.boardGroup.position.set(2.3, 0.3, 1.4);
+    welcomeSign.boardGroup.rotation.y = -0.35;
+    island1.add(welcomeSign.boardGroup);
+
+    // =========================================================================
+    // ISLAND 2 (22, -26): 3D PHOTO MEMORIES PAVILION (Unlimited Uploaded Photos)
+    // =========================================================================
+    const island2 = createFloatingIsland(22, -26, 6.4, 'day');
+
+    // Decorative Pavilion Pillars on Island 2
+    const pavGroup = new THREE.Group();
+    pavGroup.position.set(0, 0.35, 0);
+    [[-2.2, -2.2], [2.2, -2.2], [-2.2, 2.2], [2.2, 2.2]].forEach(([px, pz]) => {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 4.4, 16), pillarMat);
+      p.position.set(px, 2.2, pz);
+      pavGroup.add(p);
+    });
+    const canopy = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.6, 0.25, 32), goldMat);
+    canopy.position.set(0, 4.45, 0);
+    pavGroup.add(canopy);
+    island2.add(pavGroup);
+
+    const photoOrbitGroup = new THREE.Group();
+    photoOrbitGroup.position.set(0, 0.4, 0);
+    island2.add(photoOrbitGroup);
+    const photoFrames = [];
+
+    // =========================================================================
+    // ISLAND 3 (-20, -54): 3D BIRTHDAY CAKE & CANDLES STAGE
+    // =========================================================================
+    const island3 = createFloatingIsland(-20, -54, 5.8, 'day');
+    const cakeGroup = new THREE.Group();
+    cakeGroup.position.set(0, 0.4, 0);
+    island3.add(cakeGroup);
+
+    const cakeStand = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.6, 0.25, 40), pillarMat);
+    cakeGroup.add(cakeStand);
+    const tier1 = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 1.1, 40), new THREE.MeshStandardMaterial({ color: 0x3b82f6 }));
+    tier1.position.y = 0.65;
+    cakeGroup.add(tier1);
+    const tier2 = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 0.95, 40), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+    tier2.position.y = 1.65;
+    cakeGroup.add(tier2);
+
     const cakeTopperGroup = new THREE.Group();
     cakeGroup.add(cakeTopperGroup);
     let flames = [];
-    let candleLights = [];
     let candlesLit = true;
 
-    function rebuildCakeTopper(ageNum) {
-      while (cakeTopperGroup.children.length > 0) {
-        cakeTopperGroup.remove(cakeTopperGroup.children[0]);
-      }
+    function rebuildCakeCandles(ageNum) {
+      while (cakeTopperGroup.children.length > 0) cakeTopperGroup.remove(cakeTopperGroup.children[0]);
       flames = [];
-      candleLights = [];
 
-      // Number Topper Badge
-      const canvasNum = document.createElement('canvas');
-      canvasNum.width = 256;
-      canvasNum.height = 256;
-      const ctxN = canvasNum.getContext('2d');
-      ctxN.fillStyle = '#ff4757';
-      ctxN.font = 'bold 175px sans-serif';
-      ctxN.textAlign = 'center';
-      ctxN.textBaseline = 'middle';
-      ctxN.fillText(String(ageNum), 128, 135);
+      const c2 = document.createElement('canvas');
+      c2.width = 256; c2.height = 256;
+      const ctx2 = c2.getContext('2d');
+      ctx2.fillStyle = '#ef4444';
+      ctx2.font = 'bold 170px sans-serif';
+      ctx2.textAlign = 'center'; ctx2.textBaseline = 'middle';
+      ctx2.fillText(String(ageNum), 128, 132);
 
-      const badgeMesh = new THREE.Mesh(
+      const badge = new THREE.Mesh(
         new THREE.PlaneGeometry(0.95, 0.95),
-        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvasNum), transparent: true, side: THREE.DoubleSide })
+        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c2), transparent: true, side: THREE.DoubleSide })
       );
-      badgeMesh.position.set(0, 2.75, 0);
-      cakeTopperGroup.add(badgeMesh);
+      badge.position.set(0, 2.65, 0);
+      cakeTopperGroup.add(badge);
 
-      // Place candles (up to 10 visually around topper so cake stays neat)
-      const visualCandles = Math.min(Math.max(ageNum, 1), 10);
-      const candleColors = [0xff4757, 0x1e90ff, 0x2ed573, 0xa55eea, 0xffa502];
-
-      for (let i = 0; i < visualCandles; i++) {
-        const cGroup = new THREE.Group();
-        if (visualCandles === 2) {
-          cGroup.position.set(i === 0 ? -0.45 : 0.45, 2.2, 0);
-        } else {
-          const angle = (i / visualCandles) * Math.PI * 2;
-          cGroup.position.set(Math.cos(angle) * 0.85, 2.2, Math.sin(angle) * 0.85);
+      const count = Math.min(Math.max(ageNum, 1), 8);
+      for (let i = 0; i < count; i++) {
+        const cg = new THREE.Group();
+        if (count === 2) cg.position.set(i === 0 ? -0.45 : 0.45, 2.12, 0);
+        else {
+          const a = (i / count) * Math.PI * 2;
+          cg.position.set(Math.cos(a) * 0.8, 2.12, Math.sin(a) * 0.8);
         }
+        const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.65, 14), new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0xff4757 : 0x3b82f6 }));
+        stick.position.y = 0.32;
+        cg.add(stick);
 
-        const candle = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.065, 0.065, 0.7, 16),
-          new THREE.MeshStandardMaterial({ color: candleColors[i % candleColors.length] })
-        );
-        candle.position.y = 0.35;
-        cGroup.add(candle);
-
-        const flame = new THREE.Mesh(
-          new THREE.ConeGeometry(0.09, 0.25, 14),
-          new THREE.MeshBasicMaterial({ color: 0xffdd59 })
-        );
-        flame.position.y = 0.82;
+        const flame = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.24, 12), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+        flame.position.y = 0.78;
         flame.visible = candlesLit;
-        cGroup.add(flame);
+        cg.add(flame);
         flames.push(flame);
-
-        if (i < 3) { // Keep max 3 point lights for smooth mobile GPU performance
-          const pLight = new THREE.PointLight(0xffaa00, candlesLit ? 1.2 : 0, 5);
-          pLight.position.set(0, 0.95, 0);
-          cGroup.add(pLight);
-          candleLights.push(pLight);
-        }
-
-        cakeTopperGroup.add(cGroup);
+        cakeTopperGroup.add(cg);
       }
     }
 
-    function applyDetailsToUI() {
-      const info = computeAgeAndFormatDate(bdayDateStr);
-      calculatedAge = info.age;
+    // =========================================================================
+    // ISLAND 4 (6, -84): STARRY NIGHT CELEBRATION & VENUE DETAILS (Like 0:11 in video!)
+    // =========================================================================
+    const island4 = createFloatingIsland(6, -84, 6.2, 'night');
 
-      document.getElementById('name-input').value = personName;
-      document.getElementById('date-input').value = bdayDateStr;
+    // Glowing Night Gazebo & Fairy Lights
+    const nightArch = new THREE.Group();
+    nightArch.position.set(-1.1, 0.35, -0.6);
+    const glowMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+    [-2.0, 2.0].forEach(px => {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 4.2, 20), pillarMat);
+      p.position.set(px, 2.1, 0);
+      nightArch.add(p);
+    });
+    const topBeam = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.3, 0.6), goldMat);
+    topBeam.position.set(0, 4.25, 0);
+    nightArch.add(topBeam);
 
-      if (bdayDateStr) {
-        document.getElementById('date-badge').textContent = `${info.formattedDate} • Turning ${info.age} ✨`;
-        document.getElementById('title-text').textContent = `Happy ${info.ordinal} Birthday, ${personName}!`;
-        document.getElementById('sub-text').textContent = `${info.formattedDate} — Dher Saara Pyaar Aur Khushiyan 🎉`;
-      } else {
-        document.getElementById('date-badge').textContent = `Special Celebration ✨`;
-        document.getElementById('title-text').textContent = `Happy Birthday, ${personName}!`;
-        document.getElementById('sub-text').textContent = `Dher Saara Pyaar Aur Khushiyan 🎉`;
-      }
+    // Hanging glowing fairy bulbs
+    for (let b = -1.8; b <= 1.8; b += 0.45) {
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), glowMat);
+      bulb.position.set(b, 3.85 - Math.abs(b) * 0.15, 0.25);
+      nightArch.add(bulb);
+    }
+    island4.add(nightArch);
 
-      rebuildCakeTopper(calculatedAge);
+    const venueSign = createSignBoardMesh('🌙 PARTY DETAILS', 'Date: Soon', state.venue, '#1e1b4b', '#fbbf24');
+    // Re-color venue text to white for dark night board
+    function redrawSignBoard(signObj, title, l1, l2, isDark = false) {
+      const { ctx, tex } = signObj;
+      ctx.fillStyle = isDark ? '#1e1b4b' : '#fffbeb';
+      ctx.fillRect(0, 0, 512, 340);
+      ctx.strokeStyle = isDark ? '#fbbf24' : '#d97706';
+      ctx.lineWidth = 18;
+      ctx.strokeRect(12, 12, 488, 316);
+
+      ctx.fillStyle = isDark ? '#fbbf24' : '#d97706';
+      ctx.font = 'bold 32px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(title, 256, 80);
+
+      ctx.fillStyle = isDark ? '#ffffff' : '#1e293b';
+      ctx.font = 'bold 38px sans-serif';
+      ctx.fillText(l1, 256, 170);
+
+      ctx.fillStyle = isDark ? '#cbd5e1' : '#475569';
+      ctx.font = '600 24px sans-serif';
+      ctx.fillText(l2, 256, 240);
+      tex.needsUpdate = true;
     }
 
-    applyDetailsToUI();
+    venueSign.boardGroup.position.set(2.5, 0.3, 1.3);
+    venueSign.boardGroup.rotation.y = -0.35;
+    island4.add(venueSign.boardGroup);
 
-    document.getElementById('apply-details-btn').addEventListener('click', () => {
-      const newName = document.getElementById('name-input').value.trim();
-      const newDate = document.getElementById('date-input').value;
-      if (newName) {
-        personName = newName;
-        localStorage.setItem('bday_name', personName);
-      }
-      bdayDateStr = newDate;
-      localStorage.setItem('bday_date', bdayDateStr);
+    // =========================================================================
+    // CAMERA WAYPOINTS FOR SMOOTH SCROLL / ISLAND FLYING
+    // =========================================================================
+    const waypoints = [
+      { camPos: new THREE.Vector3(0, 4.2, 12.5), lookAt: new THREE.Vector3(0, 2.3, 0), stage: 'Island 1 • Welcome Gate ✨' },
+      { camPos: new THREE.Vector3(22, 4.6, -13.5), lookAt: new THREE.Vector3(22, 2.2, -26), stage: 'Island 2 • 3D Photo Memories 🖼️' },
+      { camPos: new THREE.Vector3(-20, 4.4, -42.0), lookAt: new THREE.Vector3(-20, 1.8, -54), stage: 'Island 3 • Cake & Wishes 🎂' },
+      { camPos: new THREE.Vector3(6, 4.5, -71.5), lookAt: new THREE.Vector3(6, 2.2, -84), stage: 'Island 4 • Starry Night Party 🌙' }
+    ];
 
-      applyDetailsToUI();
-      triggerConfetti();
-      document.getElementById('photo-modal').classList.remove('open');
+    let targetProgress = 0; // 0 to 3 (continuous across the 4 islands!)
+    let currentProgress = 0;
+    let dragYawOffset = 0;
+
+    function goToIsland(index) {
+      targetProgress = Math.max(0, Math.min(waypoints.length - 1, index));
+    }
+
+    document.querySelectorAll('.nav-step').forEach(btn => {
+      btn.addEventListener('click', () => {
+        goToIsland(Number(btn.dataset.step));
+      });
     });
 
-    document.getElementById('share-link-btn').addEventListener('click', async () => {
-      const currentName = document.getElementById('name-input').value.trim() || personName;
-      const currentDate = document.getElementById('date-input').value || bdayDateStr;
-      const url = new URL(window.location.href.split('?')[0]);
-      url.searchParams.set('name', currentName);
-      if (currentDate) url.searchParams.set('date', currentDate);
+    // Scroll wheel & Touch swipe to fly smoothly between islands
+    window.addEventListener('wheel', (e) => {
+      targetProgress = Math.max(0, Math.min(3, targetProgress + e.deltaY * 0.0012));
+    }, { passive: true });
 
-      try {
-        await navigator.clipboard.writeText(url.toString());
-        const btn = document.getElementById('share-link-btn');
-        btn.textContent = '✅ Link Copied!';
-        setTimeout(() => { btn.textContent = '🔗 Copy Share Link'; }, 2000);
-      } catch {
-        alert('Share Link: ' + url.toString());
-      }
-    });
+    let touchStartY = 0;
+    let touchStartX = 0;
+    window.addEventListener('touchstart', (e) => {
+      touchStartY = e.touches[0].clientY;
+      touchStartX = e.touches[0].clientX;
+    }, { passive: true });
 
-    // --- INDEXEDDB AUTO-SAVE PHOTO STORAGE ---
-    const DB_NAME = 'Birthday3DAlbumDB_v3';
-    const STORE_NAME = 'photos';
+    window.addEventListener('touchmove', (e) => {
+      const dy = touchStartY - e.touches[0].clientY;
+      const dx = touchStartX - e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+      touchStartX = e.touches[0].clientX;
+      targetProgress = Math.max(0, Math.min(3, targetProgress + dy * 0.004));
+      dragYawOffset = Math.max(-0.6, Math.min(0.6, dragYawOffset + dx * 0.003));
+    }, { passive: true });
+
+    // =========================================================================
+    // PHOTO UPLOAD & INDEXEDDB PERSISTENCE
+    // =========================================================================
+    const DB_NAME = 'FloatingIslandsBdayDB';
     let savedPhotos = [];
 
     function openDB() {
-      return new Promise((resolve, reject) => {
+      return new Promise((resolve) => {
         const req = indexedDB.open(DB_NAME, 1);
-        req.onupgradeneeded = () => {
-          req.result.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
-        };
+        req.onupgradeneeded = () => req.result.createObjectStore('photos', { keyPath: 'id', autoIncrement: true });
         req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
       });
     }
 
-    async function loadSavedPhotos() {
+    async function loadPhotos() {
       const db = await openDB();
       return new Promise((resolve) => {
-        const tx = db.transaction(STORE_NAME, 'readonly');
-        const req = tx.objectStore(STORE_NAME).getAll();
+        const req = db.transaction('photos', 'readonly').objectStore('photos').getAll();
         req.onsuccess = () => resolve(req.result || []);
       });
     }
 
-    async function savePhotosToDB(dataUrls) {
+    async function addPhotosDB(urls) {
       const db = await openDB();
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
-      dataUrls.forEach(url => store.add({ dataUrl: url }));
+      const tx = db.transaction('photos', 'readwrite');
+      urls.forEach(u => tx.objectStore('photos').add({ dataUrl: u }));
       return new Promise((resolve) => {
-        tx.oncomplete = async () => {
-          savedPhotos = await loadSavedPhotos();
-          resolve();
-        };
+        tx.oncomplete = async () => { savedPhotos = await loadPhotos(); resolve(); };
       });
     }
 
-    async function deletePhotoFromDB(id) {
+    async function deletePhotoDB(id) {
       const db = await openDB();
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      tx.objectStore(STORE_NAME).delete(id);
+      const tx = db.transaction('photos', 'readwrite');
+      tx.objectStore('photos').delete(id);
       return new Promise((resolve) => {
-        tx.oncomplete = async () => {
-          savedPhotos = await loadSavedPhotos();
-          resolve();
-        };
+        tx.oncomplete = async () => { savedPhotos = await loadPhotos(); resolve(); };
       });
     }
 
-    async function clearAllPhotosDB() {
-      const db = await openDB();
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      tx.objectStore(STORE_NAME).clear();
+    function compressFile(file) {
       return new Promise((resolve) => {
-        tx.oncomplete = () => {
-          savedPhotos = [];
-          resolve();
-        };
-      });
-    }
-
-    function fileToCompressedDataUrl(file) {
-      return new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
+        const r = new FileReader();
+        r.onload = (e) => {
           const img = new Image();
           img.onload = () => {
-            const maxDim = 900;
-            let w = img.width;
-            let h = img.height;
-            if (w > maxDim || h > maxDim) {
-              if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
-              else { w = Math.round((w * maxDim) / h); h = maxDim; }
+            const max = 850;
+            let w = img.width, h = img.height;
+            if (w > max || h > max) {
+              if (w > h) { h = Math.round(h * max / w); w = max; }
+              else { w = Math.round(w * max / h); h = max; }
             }
-            const canvas = document.createElement('canvas');
-            canvas.width = w;
-            canvas.height = h;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, w, h);
-            resolve(canvas.toDataURL('image/jpeg', 0.86));
+            const c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            c.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(c.toDataURL('image/jpeg', 0.85));
           };
           img.src = e.target.result;
         };
-        reader.readAsDataURL(file);
+        r.readAsDataURL(file);
       });
     }
 
-    // --- 3D PHOTO ORBIT SYSTEM ---
-    const photoOrbitGroup = new THREE.Group();
-    scene.add(photoOrbitGroup);
-    const photoFrames = [];
-
-    function createPlaceholderTexture(num) {
-      const c = document.createElement('canvas');
-      c.width = 512;
-      c.height = 600;
-      const ctx = c.getContext('2d');
-      const grad = ctx.createLinearGradient(0, 0, 512, 600);
-      grad.addColorStop(0, '#ff6b81');
-      grad.addColorStop(1, '#5352ed');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 512, 600);
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 42px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('📷 Photo #' + num, 256, 275);
-      ctx.font = '26px sans-serif';
-      ctx.fillText('Tap "Add Photos"', 256, 335);
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
-    }
-
-    function createTextureFromDataUrl(dataUrl) {
-      return new Promise((resolve) => {
-        const img = new Image();
-        img.onload = () => {
-          const tex = new THREE.Texture(img);
-          tex.colorSpace = THREE.SRGBColorSpace;
-          tex.needsUpdate = true;
-          resolve({ tex, aspect: img.width / img.height });
-        };
-        img.src = dataUrl;
-      });
-    }
-
-    async function rebuild3DScenePhotos() {
-      while (photoOrbitGroup.children.length > 0) {
-        photoOrbitGroup.remove(photoOrbitGroup.children[0]);
-      }
+    async function rebuildIsland2Photos() {
+      while (photoOrbitGroup.children.length > 0) photoOrbitGroup.remove(photoOrbitGroup.children[0]);
       photoFrames.length = 0;
 
-      let items = [];
+      const items = [];
       if (savedPhotos.length > 0) {
         for (const p of savedPhotos) {
-          items.push(await createTextureFromDataUrl(p.dataUrl));
+          await new Promise((res) => {
+            const img = new Image();
+            img.onload = () => {
+              const t = new THREE.Texture(img);
+              t.colorSpace = THREE.SRGBColorSpace;
+              t.needsUpdate = true;
+              items.push({ tex: t, aspect: img.width / img.height });
+              res();
+            };
+            img.src = p.dataUrl;
+          });
         }
-        document.getElementById('photo-counter').textContent = `✨ ${savedPhotos.length} Photos Ready • Tap "Record Video" to Save`;
       } else {
         for (let i = 1; i <= 4; i++) {
-          items.push({ tex: createPlaceholderTexture(i), aspect: 0.85 });
+          const c = document.createElement('canvas');
+          c.width = 400; c.height = 480;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = i % 2 === 0 ? '#3b82f6' : '#ec4899';
+          ctx.fillRect(0, 0, 400, 480);
+          ctx.fillStyle = '#fff';
+          ctx.font = 'bold 36px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('📷 Photo #' + i, 200, 220);
+          ctx.font = '24px sans-serif';
+          ctx.fillText('Tap "Add Photos"', 200, 270);
+          const t = new THREE.CanvasTexture(c);
+          t.colorSpace = THREE.SRGBColorSpace;
+          items.push({ tex: t, aspect: 0.85 });
         }
-        document.getElementById('photo-counter').textContent = `👆 "Name, Date & Photos" dabayein aur apna 3D card banayein`;
       }
 
       const count = items.length;
-      const perRing = Math.min(count, 10);
-      const baseRadius = count <= 6 ? 4.7 : Math.min(4.7 + (perRing - 6) * 0.38, 7.2);
+      const radius = Math.min(3.8 + Math.max(0, count - 4) * 0.25, 5.4);
 
       items.forEach(({ tex, aspect }, i) => {
-        const frameGroup = new THREE.Group();
-        const clampedAspect = Math.max(0.65, Math.min(1.45, aspect));
-        const photoH = 1.65;
-        const photoW = photoH * clampedAspect;
+        const fg = new THREE.Group();
+        const a = Math.max(0.68, Math.min(1.4, aspect));
+        const h = 1.55, w = h * a;
 
-        const borderMesh = new THREE.Mesh(
-          new THREE.BoxGeometry(photoW + 0.22, photoH + 0.45, 0.08),
-          new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 })
-        );
-        frameGroup.add(borderMesh);
+        const border = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, h + 0.4, 0.08), pillarMat);
+        fg.add(border);
 
-        const photoGeo = new THREE.PlaneGeometry(photoW, photoH);
-        const photoMat = new THREE.MeshBasicMaterial({ map: tex });
+        const pGeo = new THREE.PlaneGeometry(w, h);
+        const pMat = new THREE.MeshBasicMaterial({ map: tex });
+        const front = new THREE.Mesh(pGeo, pMat);
+        front.position.set(0, 0.08, 0.045);
+        const back = new THREE.Mesh(pGeo, pMat);
+        back.position.set(0, 0.08, -0.045);
+        back.rotation.y = Math.PI;
+        fg.add(front, back);
 
-        const frontPhoto = new THREE.Mesh(photoGeo, photoMat);
-        frontPhoto.position.set(0, 0.1, 0.045);
-        frameGroup.add(frontPhoto);
+        const tier = Math.floor(i / 8);
+        const idxInTier = i % 8;
+        const inTier = Math.min(8, count - tier * 8);
+        const angle = (idxInTier / inTier) * Math.PI * 2 + tier * 0.4;
+        const yPos = 1.85 + tier * 1.9 + (i % 2 === 0 ? 0.18 : -0.18);
 
-        const backPhoto = new THREE.Mesh(photoGeo, photoMat);
-        backPhoto.position.set(0, 0.1, -0.045);
-        backPhoto.rotation.y = Math.PI;
-        frameGroup.add(backPhoto);
+        fg.position.set(Math.cos(angle) * radius, yPos, Math.sin(angle) * radius);
+        fg.lookAt(0, yPos, 0);
+        fg.rotateY(Math.PI);
+        fg.userData = { baseY: yPos, phase: i * 1.1 };
 
-        const pin = new THREE.Mesh(
-          new THREE.SphereGeometry(0.08, 16, 16),
-          new THREE.MeshStandardMaterial({ color: 0xffd700, metalness: 0.7, roughness: 0.2 })
-        );
-        pin.position.set(0, (photoH + 0.45) / 2 - 0.1, 0.05);
-        frameGroup.add(pin);
-
-        const tierIndex = Math.floor(i / 10);
-        const indexInTier = i % 10;
-        const itemsInThisTier = Math.min(10, count - tierIndex * 10);
-        const angle = (indexInTier / itemsInThisTier) * Math.PI * 2 + tierIndex * 0.5;
-        const radius = baseRadius + tierIndex * 1.1;
-        const yPos = 1.65 + tierIndex * 2.1 + (i % 2 === 0 ? 0.22 : -0.22);
-
-        frameGroup.position.set(Math.cos(angle) * radius, yPos, Math.sin(angle) * radius);
-        frameGroup.lookAt(0, yPos, 0);
-        frameGroup.rotateY(Math.PI);
-
-        frameGroup.userData = { baseY: yPos, phase: i * 1.1 };
-        photoOrbitGroup.add(frameGroup);
-        photoFrames.push(frameGroup);
+        photoOrbitGroup.add(fg);
+        photoFrames.push(fg);
       });
     }
 
-    // --- UI & PHOTO MANAGER HANDLERS ---
-    const modal = document.getElementById('photo-modal');
-    const grid = document.getElementById('photo-grid');
-    const modalCount = document.getElementById('modal-count');
+    // --- APPLY NAME, DATE & VENUE ---
+    function syncAllDetails() {
+      const info = getAgeInfo(state.date);
+      document.getElementById('main-title').textContent = `Happy ${info.ordinal} Birthday, ${state.name}!`;
+      document.getElementById('in-name').value = state.name;
+      document.getElementById('in-date').value = state.date;
+      document.getElementById('in-venue').value = state.venue;
 
-    function renderModalGrid() {
-      modalCount.textContent = savedPhotos.length;
+      redrawSignBoard(welcomeSign, '✨ CELEBRATING ✨', state.name, `${info.ordinal} Birthday`, false);
+      redrawSignBoard(venueSign, '🌙 PARTY DETAILS', state.date ? info.formatted : 'Grand Celebration', state.venue, true);
+      rebuildCakeCandles(info.age);
+    }
+
+    syncAllDetails();
+
+    // Modal & Upload Events
+    const modal = document.getElementById('custom-modal');
+    const grid = document.getElementById('photo-grid');
+
+    function renderThumbs() {
+      document.getElementById('photo-count').textContent = savedPhotos.length;
       grid.innerHTML = '';
-      if (savedPhotos.length === 0) {
-        grid.innerHTML = '<div class="empty-msg">Abhi koi photo upload nahi hai.<br><b>"Upload Photos"</b> dabayein aur apni photos chunein!</div>';
-        return;
-      }
-      savedPhotos.forEach((item) => {
+      savedPhotos.forEach(p => {
         const box = document.createElement('div');
         box.className = 'thumb-box';
-
-        const img = document.createElement('img');
-        img.src = item.dataUrl;
-        box.appendChild(img);
-
-        const delBtn = document.createElement('button');
-        delBtn.className = 'del-thumb';
-        delBtn.textContent = '✕';
-        delBtn.onclick = async () => {
-          await deletePhotoFromDB(item.id);
-          renderModalGrid();
-          await rebuild3DScenePhotos();
+        box.innerHTML = `<img src="${p.dataUrl}" /><button class="del-thumb">✕</button>`;
+        box.querySelector('button').onclick = async () => {
+          await deletePhotoDB(p.id);
+          renderThumbs();
+          await rebuildIsland2Photos();
         };
-        box.appendChild(delBtn);
         grid.appendChild(box);
       });
     }
 
-    document.getElementById('open-manager-btn').addEventListener('click', () => {
-      renderModalGrid();
-      modal.classList.add('open');
-    });
+    document.getElementById('open-modal-btn').onclick = () => { renderThumbs(); modal.classList.add('open'); };
+    document.getElementById('close-modal-btn').onclick = () => modal.classList.remove('open');
 
-    document.getElementById('close-modal-btn').addEventListener('click', () => {
+    document.getElementById('save-details-btn').onclick = () => {
+      state.name = document.getElementById('in-name').value.trim() || 'Chhote Bhai';
+      state.date = document.getElementById('in-date').value;
+      state.venue = document.getElementById('in-venue').value.trim() || '7:00 PM • Celebration';
+      localStorage.setItem('3d_bday_name', state.name);
+      localStorage.setItem('3d_bday_date', state.date);
+      localStorage.setItem('3d_bday_venue', state.venue);
+      syncAllDetails();
       modal.classList.remove('open');
-    });
+    };
 
-    async function handleFilesUpload(fileList) {
-      const files = Array.from(fileList);
+    async function handleUpload(files) {
       if (!files.length) return;
-      const compressedUrls = [];
-      for (const f of files) {
-        compressedUrls.push(await fileToCompressedDataUrl(f));
-      }
-      await savePhotosToDB(compressedUrls);
-      renderModalGrid();
-      await rebuild3DScenePhotos();
-      triggerConfetti();
+      const urls = [];
+      for (const f of files) urls.push(await compressFile(f));
+      await addPhotosDB(urls);
+      renderThumbs();
+      await rebuildIsland2Photos();
+      goToIsland(1); // Automatically fly camera to Island 2 (Photo Pavilion)!
     }
 
-    document.getElementById('photo-input').addEventListener('change', async (e) => {
-      await handleFilesUpload(e.target.files);
-      e.target.value = '';
-    });
+    document.getElementById('photo-input').onchange = async (e) => { await handleUpload(e.target.files); e.target.value = ''; };
+    document.getElementById('quick-upload').onchange = async (e) => { await handleUpload(e.target.files); e.target.value = ''; };
+    document.getElementById('clear-photos-btn').onclick = async () => {
+      const db = await openDB();
+      db.transaction('photos', 'readwrite').objectStore('photos').clear().oncomplete = async () => {
+        savedPhotos = []; renderThumbs(); await rebuildIsland2Photos();
+      };
+    };
 
-    document.getElementById('quick-upload-input').addEventListener('change', async (e) => {
-      await handleFilesUpload(e.target.files);
-      e.target.value = '';
-    });
+    document.getElementById('share-btn').onclick = async () => {
+      const u = new URL(window.location.href.split('?')[0]);
+      u.searchParams.set('name', state.name);
+      if (state.date) u.searchParams.set('date', state.date);
+      if (state.venue) u.searchParams.set('venue', state.venue);
+      try {
+        await navigator.clipboard.writeText(u.toString());
+        document.getElementById('share-btn').textContent = '✅ Link Copied!';
+        setTimeout(() => { document.getElementById('share-btn').textContent = '🔗 Share Link'; }, 2000);
+      } catch { alert(u.toString()); }
+    };
 
-    document.getElementById('clear-all-btn').addEventListener('click', async () => {
-      await clearAllPhotosDB();
-      renderModalGrid();
-      await rebuild3DScenePhotos();
-    });
-
-    // Floating Balloons
-    const balloons = [];
-    const balloonColors = [0xff4757, 0xffa502, 0x2ed573, 0x1e90ff, 0xa55eea, 0xff6b81];
-    for (let i = 0; i < 16; i++) {
-      const bGroup = new THREE.Group();
-      const bMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.42, 24, 24),
-        new THREE.MeshStandardMaterial({ color: balloonColors[i % balloonColors.length], roughness: 0.25 })
-      );
-      bMesh.scale.y = 1.25;
-      bGroup.add(bMesh);
-
-      const angle = Math.random() * Math.PI * 2;
-      const radius = 7.5 + Math.random() * 5;
-      bGroup.position.set(Math.cos(angle) * radius, (Math.random() - 0.2) * 7, Math.sin(angle) * radius);
-      bGroup.userData = { speed: 0.4 + Math.random() * 0.6, offset: Math.random() * 6, baseY: bGroup.position.y };
-      scene.add(bGroup);
-      balloons.push(bGroup);
-    }
-
-    // Confetti System
-    const confettiCount = 350;
+    // --- CONFETTI & AUDIO ---
+    const confettiCount = 300;
     const confettiGeo = new THREE.BufferGeometry();
-    const confettiPos = new Float32Array(confettiCount * 3);
-    const confettiCol = new Float32Array(confettiCount * 3);
-    const confettiVel = [];
-
+    const cPos = new Float32Array(confettiCount * 3);
+    const cCol = new Float32Array(confettiCount * 3);
+    const cVel = [];
+    const palette = [0xff4757, 0xffa502, 0x2ed573, 0x38bdf8, 0xf472b6];
     for (let i = 0; i < confettiCount; i++) {
-      confettiPos[i * 3 + 1] = -100;
-      const c = new THREE.Color(balloonColors[i % balloonColors.length]);
-      confettiCol[i * 3] = c.r;
-      confettiCol[i * 3 + 1] = c.g;
-      confettiCol[i * 3 + 2] = c.b;
-      confettiVel.push({ x: 0, y: 0, z: 0 });
+      cPos[i * 3 + 1] = -100;
+      const c = new THREE.Color(palette[i % palette.length]);
+      cCol[i * 3] = c.r; cCol[i * 3 + 1] = c.g; cCol[i * 3 + 2] = c.b;
+      cVel.push({ x: 0, y: 0, z: 0 });
     }
-    confettiGeo.setAttribute('position', new THREE.BufferAttribute(confettiPos, 3));
-    confettiGeo.setAttribute('color', new THREE.BufferAttribute(confettiCol, 3));
-    const confettiPoints = new THREE.Points(confettiGeo, new THREE.PointsMaterial({ size: 0.16, vertexColors: true }));
+    confettiGeo.setAttribute('position', new THREE.BufferAttribute(cPos, 3));
+    confettiGeo.setAttribute('color', new THREE.BufferAttribute(cCol, 3));
+    const confettiPoints = new THREE.Points(confettiGeo, new THREE.PointsMaterial({ size: 0.22, vertexColors: true }));
     scene.add(confettiPoints);
 
     let confettiActive = false;
-    function triggerConfetti() {
+    function burstConfettiAt(originVec) {
       confettiActive = true;
-      const posAttr = confettiGeo.attributes.position;
+      const attr = confettiGeo.attributes.position;
       for (let i = 0; i < confettiCount; i++) {
-        posAttr.setXYZ(i, 0, 2.8, 0);
-        const theta = Math.random() * Math.PI * 2;
-        const speed = 0.08 + Math.random() * 0.18;
-        confettiVel[i] = { x: Math.cos(theta) * speed, y: 0.12 + Math.random() * 0.22, z: Math.sin(theta) * speed };
+        attr.setXYZ(i, originVec.x, originVec.y + 2.5, originVec.z);
+        const a = Math.random() * Math.PI * 2;
+        const sp = 0.08 + Math.random() * 0.2;
+        cVel[i] = { x: Math.cos(a) * sp, y: 0.14 + Math.random() * 0.24, z: Math.sin(a) * sp };
       }
-      posAttr.needsUpdate = true;
+      attr.needsUpdate = true;
     }
 
-    // --- BUILT-IN BIRTHDAY AUDIO + AUDIO STREAM FOR RECORDING ---
-    let audioCtx = null;
-    let audioDest = null;
-
-    function initAudio() {
+    let audioCtx = null, audioDest = null;
+    function playTune() {
       if (!audioCtx) {
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         audioDest = audioCtx.createMediaStreamDestination();
       }
       if (audioCtx.state === 'suspended') audioCtx.resume();
-    }
-
-    function playBirthdayTune() {
-      initAudio();
       const notes = [
         [261.63, 0.3], [261.63, 0.3], [293.66, 0.6], [261.63, 0.6], [349.23, 0.6], [329.63, 1.0],
         [261.63, 0.3], [261.63, 0.3], [293.66, 0.6], [261.63, 0.6], [392.00, 0.6], [349.23, 1.0],
-        [261.63, 0.3], [261.63, 0.3], [523.25, 0.6], [440.00, 0.6], [349.23, 0.6], [329.63, 0.6], [293.66, 1.0],
-        [466.16, 0.3], [466.16, 0.3], [440.00, 0.6], [349.23, 0.6], [392.00, 0.6], [349.23, 1.2]
+        [261.63, 0.3], [261.63, 0.3], [523.25, 0.6], [440.00, 0.6], [349.23, 0.6], [329.63, 0.6], [293.66, 1.0]
       ];
-      let time = audioCtx.currentTime;
-      notes.forEach(([freq, dur]) => {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
+      let t = audioCtx.currentTime;
+      notes.forEach(([f, d]) => {
+        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, time);
-        gain.gain.setValueAtTime(0.16, time);
-        gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        if (audioDest) gain.connect(audioDest);
-        osc.start(time);
-        osc.stop(time + dur);
-        time += dur * 0.85;
+        osc.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.15, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + d);
+        osc.connect(g); g.connect(audioCtx.destination);
+        if (audioDest) g.connect(audioDest);
+        osc.start(t); osc.stop(t + d);
+        t += d * 0.85;
       });
     }
 
-    // Blow Candles
-    const blowBtn = document.getElementById('blow-btn');
-    blowBtn.addEventListener('click', () => {
-      if (candlesLit) {
-        candlesLit = false;
-        flames.forEach(f => f.visible = false);
-        candleLights.forEach(l => l.intensity = 0);
-        triggerConfetti();
-        playBirthdayTune();
-        blowBtn.textContent = '🔥 Relight';
-        document.getElementById('sub-text').textContent = `Yay!! Happy Birthday, ${personName}! 🥳🎂`;
+    document.getElementById('blow-btn').onclick = () => {
+      goToIsland(2);
+      candlesLit = !candlesLit;
+      flames.forEach(f => f.visible = candlesLit);
+      if (!candlesLit) {
+        burstConfettiAt(island3.position);
+        playTune();
+        document.getElementById('blow-btn').textContent = '🔥 Relight';
       } else {
-        candlesLit = true;
-        flames.forEach(f => f.visible = true);
-        candleLights.forEach(l => l.intensity = 1.2);
-        blowBtn.textContent = '🕯️ Candles';
+        document.getElementById('blow-btn').textContent = '🕯️ Blow Candles';
       }
-    });
+    };
 
-    // --- 3D VIDEO RECORDER WITH NAME, DATE & MUSIC ---
+    // --- AUTO-TOUR VIDEO RECORDER (Flies through all 4 islands & saves video!) ---
     const recordBtn = document.getElementById('record-btn');
     const recBadge = document.getElementById('rec-badge');
-    const recTimerEl = document.getElementById('rec-timer');
+    const recTimer = document.getElementById('rec-timer');
+    let isRecording = false, mediaRecorder = null, chunks = [], recInt = null, recSec = 0;
 
-    let mediaRecorder = null;
-    let recordedChunks = [];
-    let isRecording = false;
-    let recInterval = null;
-    let recSeconds = 0;
+    const compCanvas = document.createElement('canvas');
+    const compCtx = compCanvas.getContext('2d');
 
-    const compositeCanvas = document.createElement('canvas');
-    const compCtx = compositeCanvas.getContext('2d');
-
-    function drawCompositeFrame() {
-      if (!isRecording) return;
-      const w = renderer.domElement.width;
-      const h = renderer.domElement.height;
-      if (compositeCanvas.width !== w || compositeCanvas.height !== h) {
-        compositeCanvas.width = w;
-        compositeCanvas.height = h;
-      }
-
+    function drawVideoOverlay() {
+      const w = renderer.domElement.width, h = renderer.domElement.height;
+      if (compCanvas.width !== w || compCanvas.height !== h) { compCanvas.width = w; compCanvas.height = h; }
       compCtx.drawImage(renderer.domElement, 0, 0, w, h);
 
-      const info = computeAgeAndFormatDate(bdayDateStr);
-      const titleStr = bdayDateStr
-        ? `Happy ${info.ordinal} Birthday, ${personName}! 🎂`
-        : `Happy Birthday, ${personName}! 🎂`;
-
-      const fontSize = Math.max(26, Math.round(w * 0.04));
+      const info = getAgeInfo(state.date);
+      const fs = Math.max(24, Math.round(w * 0.038));
       compCtx.save();
-      compCtx.font = `800 ${fontSize}px sans-serif`;
+      compCtx.font = `800 ${fs}px sans-serif`;
       compCtx.textAlign = 'center';
-      compCtx.fillStyle = '#ffd93d';
+      compCtx.fillStyle = '#fde047';
       compCtx.shadowColor = 'rgba(0,0,0,0.85)';
-      compCtx.shadowBlur = 12;
-      compCtx.fillText(titleStr, w / 2, fontSize + 32);
-
-      if (bdayDateStr) {
-        const subFontSize = Math.max(16, Math.round(w * 0.024));
-        compCtx.font = `600 ${subFontSize}px sans-serif`;
-        compCtx.fillStyle = '#ffffff';
-        compCtx.fillText(info.formattedDate, w / 2, fontSize + subFontSize + 44);
-      }
+      compCtx.shadowBlur = 10;
+      compCtx.fillText(`Happy ${info.ordinal} Birthday, ${state.name}! 🎂`, w / 2, fs + 28);
       compCtx.restore();
     }
 
-    function startRecording() {
-      initAudio();
-      playBirthdayTune();
-      triggerConfetti();
+    function toggleRecording() {
+      if (!isRecording) {
+        playTune();
+        targetProgress = 0;
+        currentProgress = 0;
 
-      const w = renderer.domElement.width;
-      const h = renderer.domElement.height;
-      compositeCanvas.width = w;
-      compositeCanvas.height = h;
+        compCanvas.width = renderer.domElement.width;
+        compCanvas.height = renderer.domElement.height;
+        const stream = compCanvas.captureStream(30);
+        const tracks = [...stream.getVideoTracks(), ...(audioDest ? audioDest.stream.getAudioTracks() : [])];
+        const combined = new MediaStream(tracks);
 
-      const videoStream = compositeCanvas.captureStream(30);
-      const combinedTracks = [...videoStream.getVideoTracks()];
-      if (audioDest) {
-        combinedTracks.push(...audioDest.stream.getAudioTracks());
-      }
-      const combinedStream = new MediaStream(combinedTracks);
+        const mime = ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)) || '';
+        chunks = [];
+        mediaRecorder = mime ? new MediaRecorder(combined, { mimeType: mime, videoBitsPerSecond: 5000000 }) : new MediaRecorder(combined);
+        mediaRecorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+          const ext = (mediaRecorder.mimeType || '').includes('mp4') ? 'mp4' : 'webm';
+          const url = URL.createObjectURL(new Blob(chunks, { type: mediaRecorder.mimeType || 'video/webm' }));
+          const a = document.createElement('a');
+          a.href = url; a.download = `${state.name.replace(/\s+/g, '_')}_3D_Islands.${ext}`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        };
 
-      const mimeTypes = [
-        'video/mp4;codecs=avc1',
-        'video/mp4',
-        'video/webm;codecs=vp9,opus',
-        'video/webm'
-      ];
-      const selectedMime = mimeTypes.find(type => MediaRecorder.isTypeSupported(type)) || '';
+        mediaRecorder.start(200);
+        isRecording = true;
+        recSec = 0;
+        recTimer.textContent = '00:00';
+        recBadge.classList.add('active');
+        recordBtn.classList.add('recording');
+        recordBtn.textContent = '⏹️ Stop & Save';
 
-      recordedChunks = [];
-      mediaRecorder = selectedMime
-        ? new MediaRecorder(combinedStream, { mimeType: selectedMime, videoBitsPerSecond: 5000000 })
-        : new MediaRecorder(combinedStream);
-
-      mediaRecorder.ondataavailable = (e) => {
-        if (e.data && e.data.size > 0) recordedChunks.push(e.data);
-      };
-
-      mediaRecorder.onstop = () => {
-        const isMp4 = (mediaRecorder.mimeType || '').includes('mp4');
-        const ext = isMp4 ? 'mp4' : 'webm';
-        const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'video/webm' });
-        const url = URL.createObjectURL(blob);
-
-        const a = document.createElement('a');
-        a.style.display = 'none';
-        a.href = url;
-        a.download = `${personName.replace(/\s+/g, '_')}_3D_Birthday.${ext}`;
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(() => {
-          document.body.removeChild(a);
-          URL.revokeObjectURL(url);
+        recInt = setInterval(() => {
+          recSec++;
+          recTimer.textContent = `${String(Math.floor(recSec / 60)).padStart(2, '0')}:${String(recSec % 60).padStart(2, '0')}`;
         }, 1000);
-      };
-
-      mediaRecorder.start(200);
-      isRecording = true;
-      recSeconds = 0;
-      recTimerEl.textContent = '00:00';
-      recBadge.classList.add('active');
-      recordBtn.classList.add('recording');
-      recordBtn.textContent = '⏹️ Stop & Save';
-
-      recInterval = setInterval(() => {
-        recSeconds++;
-        const mins = String(Math.floor(recSeconds / 60)).padStart(2, '0');
-        const secs = String(recSeconds % 60).padStart(2, '0');
-        recTimerEl.textContent = `${mins}:${secs}`;
-      }, 1000);
+      } else {
+        isRecording = false;
+        clearInterval(recInt);
+        mediaRecorder.stop();
+        recBadge.classList.remove('active');
+        recordBtn.classList.remove('recording');
+        recordBtn.textContent = '⏺️ Record Video';
+      }
     }
-
-    function stopRecording() {
-      if (!isRecording || !mediaRecorder) return;
-      isRecording = false;
-      clearInterval(recInterval);
-      mediaRecorder.stop();
-      recBadge.classList.remove('active');
-      recordBtn.classList.remove('recording');
-      recordBtn.textContent = '⏺️ Record Video';
-    }
-
-    recordBtn.addEventListener('click', () => {
-      if (!isRecording) startRecording();
-      else stopRecording();
-    });
+    recordBtn.onclick = toggleRecording;
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
@@ -1104,52 +1148,88 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    // Initialize saved photos & start animation
-    savedPhotos = await loadSavedPhotos();
-    await rebuild3DScenePhotos();
+    // --- INIT & ANIMATION LOOP ---
+    savedPhotos = await loadPhotos();
+    await rebuildIsland2Photos();
 
     const clock = new THREE.Clock();
+    const tempCam = new THREE.Vector3();
+    const tempLook = new THREE.Vector3();
+    let lastActiveStep = -1;
+
     function animate() {
       requestAnimationFrame(animate);
       const t = clock.getElapsedTime();
 
-      cakeGroup.rotation.y = Math.sin(t * 0.3) * 0.25;
+      // During video recording, smoothly fly across all 4 islands automatically!
+      if (isRecording && targetProgress < 3) {
+        targetProgress = Math.min(3, targetProgress + 0.0022);
+      }
 
-      photoOrbitGroup.rotation.y += isRecording ? 0.008 : 0.003;
-      photoFrames.forEach(frame => {
-        frame.position.y = frame.userData.baseY + Math.sin(t * 1.5 + frame.userData.phase) * 0.16;
+      currentProgress += (targetProgress - currentProgress) * 0.055;
+      dragYawOffset *= 0.94;
+
+      // Interpolate camera between waypoints
+      const idx = Math.min(Math.floor(currentProgress), waypoints.length - 2);
+      const frac = currentProgress - idx;
+      const wpA = waypoints[idx];
+      const wpB = waypoints[idx + 1];
+
+      tempCam.lerpVectors(wpA.camPos, wpB.camPos, frac);
+      tempLook.lerpVectors(wpA.lookAt, wpB.lookAt, frac);
+
+      // Gentle cinematic sway + touch drag offset
+      camera.position.set(
+        tempCam.x + Math.sin(t * 0.45) * 0.9 + dragYawOffset * 5,
+        tempCam.y + Math.sin(t * 0.7) * 0.25,
+        tempCam.z
+      );
+      camera.lookAt(tempLook);
+
+      // Update Sky Day-to-Night transition as camera approaches Island 4
+      const nightFactor = Math.max(0, Math.min(1, (currentProgress - 2.1) / 0.9));
+      updateSkyGradient(nightFactor);
+      sunLight.intensity = 1.4 - nightFactor * 0.75;
+
+      // Update active UI pill
+      const nearestStep = Math.round(currentProgress);
+      if (nearestStep !== lastActiveStep) {
+        lastActiveStep = nearestStep;
+        document.getElementById('stage-badge').textContent = waypoints[nearestStep].stage;
+        document.querySelectorAll('.nav-step').forEach((el, i) => el.classList.toggle('active', i === nearestStep));
+      }
+
+      // Gentle floating motion for all 4 islands
+      island1.position.y = Math.sin(t * 1.1) * 0.14;
+      island2.position.y = Math.sin(t * 1.1 + 1.5) * 0.14;
+      island3.position.y = Math.sin(t * 1.1 + 3.0) * 0.14;
+      island4.position.y = Math.sin(t * 1.1 + 4.5) * 0.14;
+
+      // Rotate 3D photos on Island 2
+      photoOrbitGroup.rotation.y = t * 0.28;
+      photoFrames.forEach(f => {
+        f.position.y = f.userData.baseY + Math.sin(t * 1.6 + f.userData.phase) * 0.14;
       });
 
+      // Candle flames flicker
       if (candlesLit) {
         flames.forEach((f, i) => {
-          f.scale.set(1 + Math.sin(t * 15 + i) * 0.12, 1 + Math.cos(t * 18 + i) * 0.18, 1 + Math.sin(t * 15 + i) * 0.12);
+          f.scale.set(1 + Math.sin(t * 16 + i) * 0.12, 1 + Math.cos(t * 18 + i) * 0.18, 1);
         });
       }
 
-      balloons.forEach(b => {
-        b.position.y = b.userData.baseY + Math.sin(t * b.userData.speed + b.userData.offset) * 0.6;
-      });
-
+      // Confetti physics
       if (confettiActive) {
-        const posAttr = confettiGeo.attributes.position;
+        const attr = confettiGeo.attributes.position;
         for (let i = 0; i < confettiCount; i++) {
-          posAttr.setXYZ(
-            i,
-            posAttr.getX(i) + confettiVel[i].x,
-            posAttr.getY(i) + confettiVel[i].y,
-            posAttr.getZ(i) + confettiVel[i].z
-          );
-          confettiVel[i].y -= 0.004;
+          attr.setXYZ(i, attr.getX(i) + cVel[i].x, attr.getY(i) + cVel[i].y, attr.getZ(i) + cVel[i].z);
+          cVel[i].y -= 0.004;
         }
-        posAttr.needsUpdate = true;
+        attr.needsUpdate = true;
       }
 
-      controls.update();
       renderer.render(scene, camera);
-
-      if (isRecording) {
-        drawCompositeFrame();
-      }
+      if (isRecording) drawVideoOverlay();
     }
 
     animate();
